@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../shared/Modal';
 import { doc, setDoc, deleteDoc, serverTimestamp, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2, Wand2, Loader2, RotateCcw } from 'lucide-react';
+import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2, RotateCw } from 'lucide-react';
 import BarcodeScannerModal from '../shared/BarcodeScannerModal';
-import { processImageStudio } from '../../utils/imageStudioBackground';
+import { enhanceProductPhoto, rotateProductImage } from '../../utils/productImageEnhancer';
 
 const CATEGORIES = ['Perfume', 'Cosmetics', 'Skincare', 'Haircare', 'Accessories', 'Body Care', 'Other'];
 
@@ -40,8 +40,6 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
   const [storeroomQty, setStoreroomQty] = useState(0);
   const [reorderTrigger, setReorderTrigger] = useState(10);
   const [imageUrl, setImageUrl] = useState('');
-  const [originalImageUrl, setOriginalImageUrl] = useState('');
-  const [photoMode, setPhotoMode] = useState('original'); // 'original' | 'frame' | 'cutout'
   const [processingImage, setProcessingImage] = useState(false);
 
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -71,9 +69,8 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         setShowroomQty(editProduct.showroomQty != null ? editProduct.showroomQty : 0);
         setStoreroomQty(editProduct.storeroomQty != null ? editProduct.storeroomQty : 0);
         setReorderTrigger(editProduct.reorderTrigger != null ? editProduct.reorderTrigger : 10);
-        setImageUrl(editProduct.imageUrl || '');
-        setOriginalImageUrl(editProduct.originalImageUrl || editProduct.imageUrl || '');
-        setPhotoMode(editProduct.photoMode || 'original');
+        // Prioritize original untouched photo if available
+        setImageUrl(editProduct.originalImageUrl || editProduct.imageUrl || '');
       } else {
         setBarcode('');
         setName('');
@@ -87,8 +84,6 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         setStoreroomQty(0);
         setReorderTrigger(10);
         setImageUrl('');
-        setOriginalImageUrl('');
-        setPhotoMode('original');
       }
       setError('');
       setConfirmDelete(false);
@@ -185,44 +180,35 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
     playScanChime();
   };
 
-  // Safe non-destructive image processor: NEVER destroys or bleaches original photos
+  // Professional photo enhancer: auto-clarity, unsharp-mask, auto-levels, and square straighten (NO background removal)
   const handleImageFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setProcessingImage(true);
     try {
-      // 1. Load clean compressed photo (preserves 100% of original photo without eating pixels)
-      const rawDataUrl = await processImageStudio(file, 'compress', { maxSize: 420 });
-      setOriginalImageUrl(rawDataUrl);
-      setImageUrl(rawDataUrl);
-      setPhotoMode('original');
+      const enhancedDataUrl = await enhanceProductPhoto(file, { targetSize: 480, quality: 0.92 });
+      setImageUrl(enhancedDataUrl);
     } catch (err) {
-      console.warn('Image processing fallback:', err);
+      console.warn('Image enhancement fallback:', err);
+      // Fallback simple reader
+      const reader = new FileReader();
+      reader.onload = (event) => setImageUrl(event.target.result);
+      reader.readAsDataURL(file);
     } finally {
       setProcessingImage(false);
     }
   };
 
-  // Switch photo style non-destructively: 'original' | 'frame' (Studio White Safe) | 'cutout'
-  const handleApplyPhotoMode = async (targetMode) => {
-    const source = originalImageUrl || imageUrl;
-    if (!source || processingImage) return;
-
-    if (targetMode === 'original') {
-      setImageUrl(source);
-      setPhotoMode('original');
-      return;
-    }
-
+  // Straighten rotated or sideways photo with 90° clockwise rotation
+  const handleRotate90 = async () => {
+    if (!imageUrl || processingImage) return;
     setProcessingImage(true);
     try {
-      const processed = await processImageStudio(source, targetMode, { targetSize: 420, maxSize: 420 });
-      setImageUrl(processed);
-      setPhotoMode(targetMode);
+      const rotated = await rotateProductImage(imageUrl, 90);
+      setImageUrl(rotated);
     } catch (err) {
-      console.warn('Failed to apply photo mode:', err);
-      alert('Could not apply effect: ' + err.message);
+      console.warn('Rotation failed:', err);
     } finally {
       setProcessingImage(false);
     }
@@ -264,8 +250,6 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         storeroomQty: parseInt(storeroomQty, 10) || 0,
         reorderTrigger: parseInt(reorderTrigger, 10) || 10,
         imageUrl: imageUrl || '',
-        originalImageUrl: originalImageUrl || imageUrl || '',
-        photoMode: photoMode || 'original',
         isTester: editProduct?.isTester || false,
         isDamaged: editProduct?.isDamaged || false,
         updatedAt: serverTimestamp(),
@@ -457,34 +441,18 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center justify-between">
               <span>Product Image</span>
-              {photoMode === 'frame' && (
-                <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> Studio White Active
-                </span>
-              )}
-              {photoMode === 'cutout' && (
-                <span className="text-[10px] text-amber-400 font-semibold flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" /> Edge Cutout
-                </span>
-              )}
-              {photoMode === 'original' && imageUrl && (
-                <span className="text-[10px] text-slate-400">
-                  Original Photo
-                </span>
-              )}
+              <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-emerald-400" /> Auto-Clarity & Straighten
+              </span>
             </label>
 
             <div className="flex items-center gap-2">
               {imageUrl ? (
-                <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-white border border-slate-600 flex-shrink-0 p-0.5 shadow-sm">
-                  <img src={imageUrl} alt="preview" className="w-full h-full object-contain" />
+                <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-900 border border-slate-600 flex-shrink-0 p-0.5 shadow-md">
+                  <img src={imageUrl} alt="preview" className="w-full h-full object-contain rounded-lg" />
                   <button
                     type="button"
-                    onClick={() => {
-                      setImageUrl('');
-                      setOriginalImageUrl('');
-                      setPhotoMode('original');
-                    }}
+                    onClick={() => setImageUrl('')}
                     className="absolute top-0 right-0 bg-red-600 text-white rounded-bl p-0.5 shadow"
                     title="Remove image"
                   >
@@ -492,8 +460,8 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
                   </button>
                 </div>
               ) : (
-                <div className="w-12 h-12 rounded-xl bg-slate-750 border border-slate-700 flex items-center justify-center text-slate-500 flex-shrink-0">
-                  <ImageIcon className="w-5 h-5" />
+                <div className="w-14 h-14 rounded-xl bg-slate-750 border border-slate-700 flex items-center justify-center text-slate-500 flex-shrink-0">
+                  <ImageIcon className="w-6 h-6 opacity-40" />
                 </div>
               )}
               <input
@@ -515,70 +483,34 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
                 type="button"
                 disabled={processingImage}
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 active:scale-95 disabled:opacity-50 text-slate-200 rounded-lg text-xs font-medium transition-all"
+                className="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 active:scale-95 disabled:opacity-50 text-slate-200 rounded-xl text-xs font-semibold transition-all shadow-sm"
               >
-                {processingImage ? 'Loading...' : 'Upload'}
+                {processingImage ? 'Enhancing...' : 'Upload'}
               </button>
               <button
                 type="button"
                 disabled={processingImage}
                 onClick={() => cameraInputRef.current?.click()}
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 active:scale-95 disabled:opacity-50 text-slate-200 rounded-lg text-xs font-medium transition-all"
+                className="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 active:scale-95 disabled:opacity-50 text-slate-200 rounded-xl text-xs font-semibold transition-all shadow-sm"
               >
                 Photo
               </button>
+              {imageUrl && (
+                <button
+                  type="button"
+                  disabled={processingImage}
+                  onClick={handleRotate90}
+                  title="Rotate 90 degrees clockwise to straighten photo"
+                  className="px-3 py-2 bg-slate-750 hover:bg-slate-700 active:scale-95 disabled:opacity-50 text-slate-200 border border-slate-600 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm"
+                >
+                  <RotateCw className="w-3.5 h-3.5 text-[#efaa9b]" />
+                  <span>Rotate</span>
+                </button>
+              )}
             </div>
-
-            {/* Non-destructive style options: protects original photo completely */}
-            {imageUrl && (
-              <div className="mt-2 p-2 bg-slate-800/80 border border-slate-700/70 rounded-xl space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
-                  <span>Photo Enhancement:</span>
-                  <span className="text-[10px] text-emerald-400 font-normal">Zero image eating</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <button
-                    type="button"
-                    disabled={processingImage}
-                    onClick={() => handleApplyPhotoMode('original')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                      photoMode === 'original'
-                        ? 'bg-rose-500 text-white shadow-sm'
-                        : 'bg-slate-700 hover:bg-slate-600 text-slate-300'
-                    }`}
-                  >
-                    Original Photo
-                  </button>
-                  <button
-                    type="button"
-                    disabled={processingImage}
-                    onClick={() => handleApplyPhotoMode('frame')}
-                    title="Safely frames the product on pure white canvas with soft feathering — 100% safe, no bleaching"
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                      photoMode === 'frame'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-slate-700 hover:bg-slate-600 text-emerald-300'
-                    }`}
-                  >
-                    <Wand2 className="w-3 h-3 text-[#efaa9b]" />
-                    <span>✨ Studio White (Safe)</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={processingImage}
-                    onClick={() => handleApplyPhotoMode('cutout')}
-                    title="Edge-guarded Sobel cutout"
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                      photoMode === 'cutout'
-                        ? 'bg-amber-600 text-white shadow-sm'
-                        : 'bg-slate-700 hover:bg-slate-600 text-amber-300'
-                    }`}
-                  >
-                    <span>⚡ Edge Cutout</span>
-                  </button>
-                </div>
-              </div>
-            )}
+            <span className="text-[10px] text-slate-400 mt-1 block">
+              Full photo preserved with auto-sharpening, clarity boost, and straightening.
+            </span>
           </div>
 
           <div className="sm:col-span-2">

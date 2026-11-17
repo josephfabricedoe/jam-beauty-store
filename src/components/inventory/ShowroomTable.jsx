@@ -6,10 +6,9 @@ import ProductForm from './ProductForm';
 import BarcodeLabelModal from './BarcodeLabelModal';
 import {
   AlertTriangle, FlaskConical, Edit2, PlusCircle, Download,
-  Search, ChevronDown, ChevronRight, Image as ImageIcon, Package, Filter, X, Tag, Boxes, Wand2
+  Search, ChevronDown, ChevronRight, Image as ImageIcon, Package, Filter, X, Tag, Boxes, RotateCcw
 } from 'lucide-react';
 import { downloadCSV } from '../../utils/exportCsv';
-import { processImageStudio } from '../../utils/imageStudioBackground';
 
 const ALL_CATEGORIES = ['All', 'Perfume', 'Cosmetics', 'Skincare', 'Haircare', 'Accessories', 'Body Care', 'Other'];
 
@@ -23,51 +22,34 @@ export default function ShowroomTable({ onRestockClick }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [collapsedCategories, setCollapsedCategories] = useState({});
-  const [cleaningImages, setCleaningImages] = useState(false);
-  const [cleanProgress, setCleanProgress] = useState('');
+  const [restoringImages, setRestoringImages] = useState(false);
   const { format } = useCurrency();
 
-  // Batch scan all products with image, detecting and converting black backgrounds to studio white
-  const handleBatchCleanBackgrounds = async () => {
-    const productsWithImages = products.filter(p => p.imageUrl && p.imageUrl.startsWith('data:image'));
-    if (productsWithImages.length === 0) {
-      alert('No custom product images found in inventory to process.');
+  // Restore any products back to their pristine original photos if modified
+  const handleRestoreOriginalImages = async () => {
+    const productsToRestore = products.filter(p => p.originalImageUrl && p.originalImageUrl !== p.imageUrl);
+    if (productsToRestore.length === 0) {
+      alert('All products with original backups are already in their original photo state.');
       return;
     }
 
-    if (!window.confirm(`Scan ${productsWithImages.length} products with photos and remove black backgrounds to clean studio white?`)) {
+    if (!window.confirm(`Restore ${productsToRestore.length} product(s) back to their original unedited photos?`)) {
       return;
     }
 
-    setCleaningImages(true);
-    let updatedCount = 0;
-
+    setRestoringImages(true);
     try {
-      for (let i = 0; i < productsWithImages.length; i++) {
-        const p = productsWithImages[i];
-        setCleanProgress(`${i + 1}/${productsWithImages.length}`);
-
-        try {
-          // Use safe studio framing: centers on pure white canvas without bleaching dark bottles
-          const cleanedDataUrl = await processImageStudio(p.imageUrl, 'frame', { targetSize: 420 });
-          if (cleanedDataUrl && cleanedDataUrl !== p.imageUrl) {
-            await updateDoc(doc(db, 'products', p.id), {
-              imageUrl: cleanedDataUrl,
-              updatedAt: serverTimestamp(),
-            });
-            updatedCount++;
-          }
-        } catch (itemErr) {
-          console.warn(`Could not process image for ${p.name}:`, itemErr);
-        }
+      for (const p of productsToRestore) {
+        await updateDoc(doc(db, 'products', p.id), {
+          imageUrl: p.originalImageUrl,
+          updatedAt: serverTimestamp(),
+        });
       }
-
-      alert(`Complete! ${updatedCount} product image(s) with dark backgrounds were converted to clean Studio White.`);
+      alert(`Restored ${productsToRestore.length} photo(s) back to their original state!`);
     } catch (err) {
-      alert('Batch image cleaning error: ' + err.message);
+      alert('Restore error: ' + err.message);
     } finally {
-      setCleaningImages(false);
-      setCleanProgress('');
+      setRestoringImages(false);
     }
   };
 
@@ -195,16 +177,18 @@ export default function ShowroomTable({ onRestockClick }) {
             <span>Print Barcodes</span>
           </button>
 
-          <button
-            type="button"
-            disabled={cleaningImages}
-            onClick={handleBatchCleanBackgrounds}
-            title="Scan product photos and convert dark/black backgrounds to clean studio white"
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 hover:border-rose-400 text-rose-300 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50"
-          >
-            <Wand2 className={`w-3.5 h-3.5 text-[#efaa9b] ${cleaningImages ? 'animate-spin' : ''}`} />
-            <span>{cleaningImages ? `Cleaning (${cleanProgress})...` : 'Studio White All'}</span>
-          </button>
+          {products.some(p => p.originalImageUrl && p.originalImageUrl !== p.imageUrl) && (
+            <button
+              type="button"
+              disabled={restoringImages}
+              onClick={handleRestoreOriginalImages}
+              title="Restore modified images back to their original photos"
+              className="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 text-rose-300 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              <RotateCcw className={`w-3.5 h-3.5 text-[#efaa9b] ${restoringImages ? 'animate-spin' : ''}`} />
+              <span>{restoringImages ? 'Restoring...' : 'Restore Originals'}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -314,11 +298,11 @@ export default function ShowroomTable({ onRestockClick }) {
                             {/* Photo Thumbnail */}
                             <td className="px-3 py-2">
                               {p.imageUrl ? (
-                                <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-600/70 bg-white flex-shrink-0 p-0.5 shadow-sm">
-                                  <img src={p.imageUrl} alt={p.name} className="w-full h-full object-contain" />
+                                <div className="w-11 h-11 rounded-xl overflow-hidden border border-slate-700 bg-slate-900/90 flex-shrink-0 p-0.5 shadow-sm">
+                                  <img src={p.imageUrl} alt={p.name} className="w-full h-full object-contain rounded-lg" />
                                 </div>
                               ) : (
-                                <div className="w-10 h-10 rounded-lg border border-slate-700 bg-slate-800 flex items-center justify-center flex-shrink-0 text-slate-500">
+                                <div className="w-11 h-11 rounded-xl border border-slate-700 bg-slate-800 flex items-center justify-center flex-shrink-0 text-slate-500">
                                   <ImageIcon className="w-4 h-4 opacity-40" />
                                 </div>
                               )}
