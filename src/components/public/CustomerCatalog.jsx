@@ -1100,12 +1100,12 @@ export default function CustomerCatalog({ onGoToLogin }) {
                   className="bg-white rounded-xl border border-[#eee7de] hover:border-[#df9487]/60 overflow-hidden flex flex-col justify-between transition-all hover:shadow-lg group"
                 >
                   {/* Photo area */}
-                  <div className="relative aspect-square bg-[#f8f5f0] overflow-hidden flex items-center justify-center">
+                  <div className="relative aspect-square bg-white overflow-hidden flex items-center justify-center">
                     {product.imageUrl ? (
                       <img
                         src={product.imageUrl}
                         alt={product.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                       />
                     ) : (
@@ -1351,7 +1351,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
                           <div key={pId} className="flex gap-3 p-2.5 rounded-xl border border-stone-200 bg-[#fdfcfb]">
                             {/* Image */}
                             {p.imageUrl ? (
-                              <img src={p.imageUrl} alt={p.name} className="w-14 h-14 object-cover rounded-lg flex-shrink-0" />
+                              <img src={p.imageUrl} alt={p.name} className="w-14 h-14 object-contain bg-white p-1 rounded-lg border border-stone-200 flex-shrink-0" />
                             ) : (
                               <div className="w-14 h-14 bg-stone-100 rounded-lg flex items-center justify-center text-stone-400 flex-shrink-0">
                                 <ShoppingBag className="w-6 h-6" />

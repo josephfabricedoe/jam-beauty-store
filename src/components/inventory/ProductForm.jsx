@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../shared/Modal';
 import { doc, setDoc, deleteDoc, serverTimestamp, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2, Wand2, Loader2 } from 'lucide-react';
 import BarcodeScannerModal from '../shared/BarcodeScannerModal';
+import { processImageStudioWhite } from '../../utils/imageStudioBackground';
 
 const CATEGORIES = ['Perfume', 'Cosmetics', 'Skincare', 'Haircare', 'Accessories', 'Body Care', 'Other'];
 
@@ -177,42 +178,66 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
     playScanChime();
   };
 
-  // Client-side HTML5 canvas image compressor to max 320x320
-  const handleImageFile = (e) => {
+  const [processingImage, setProcessingImage] = useState(false);
+  const [studioWhiteApplied, setStudioWhiteApplied] = useState(false);
+
+  // Client-side HTML5 canvas image processor: automatically removes black background for studio white
+  const handleImageFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_SIZE = 320;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_SIZE) {
+    setProcessingImage(true);
+    try {
+      const studioWhiteDataUrl = await processImageStudioWhite(file, { maxSize: 380, force: true });
+      setImageUrl(studioWhiteDataUrl);
+      setStudioWhiteApplied(true);
+    } catch (err) {
+      console.warn('Studio white processing error, using standard compression:', err);
+      // Fallback standard canvas
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_SIZE = 360;
+          let width = img.width;
+          let height = img.height;
+          if (width > height && width > MAX_SIZE) {
             height = Math.round((height * MAX_SIZE) / width);
             width = MAX_SIZE;
-          }
-        } else {
-          if (height > MAX_SIZE) {
+          } else if (height > MAX_SIZE) {
             width = Math.round((width * MAX_SIZE) / height);
             height = MAX_SIZE;
           }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-        setImageUrl(compressedDataUrl);
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+          setImageUrl(canvas.toDataURL('image/jpeg', 0.88));
+        };
+        img.src = event.target.result;
       };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    } finally {
+      setProcessingImage(false);
+    }
+  };
+
+  // Convert currently loaded image (e.g. from existing product) to Studio White
+  const handleConvertCurrentToStudioWhite = async () => {
+    if (!imageUrl || processingImage) return;
+    setProcessingImage(true);
+    try {
+      const converted = await processImageStudioWhite(imageUrl, { maxSize: 380, force: true });
+      setImageUrl(converted);
+      setStudioWhiteApplied(true);
+    } catch (err) {
+      alert('Could not convert image background: ' + err.message);
+    } finally {
+      setProcessingImage(false);
+    }
   };
 
   const handleSave = async (e) => {
@@ -440,23 +465,32 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Product Image
+            <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center justify-between">
+              <span>Product Image</span>
+              {studioWhiteApplied && (
+                <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> Studio White Active
+                </span>
+              )}
             </label>
             <div className="flex items-center gap-2">
               {imageUrl ? (
-                <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-slate-600 flex-shrink-0">
-                  <img src={imageUrl} alt="preview" className="w-full h-full object-cover" />
+                <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-white border border-slate-600 flex-shrink-0 p-0.5 shadow-sm">
+                  <img src={imageUrl} alt="preview" className="w-full h-full object-contain" />
                   <button
                     type="button"
-                    onClick={() => setImageUrl('')}
-                    className="absolute top-0 right-0 bg-red-600 text-white rounded-bl p-0.5"
+                    onClick={() => {
+                      setImageUrl('');
+                      setStudioWhiteApplied(false);
+                    }}
+                    className="absolute top-0 right-0 bg-red-600 text-white rounded-bl p-0.5 shadow"
+                    title="Remove image"
                   >
                     <X className="w-3 h-3" />
                   </button>
                 </div>
               ) : (
-                <div className="w-10 h-10 rounded-lg bg-slate-750 border border-slate-700 flex items-center justify-center text-slate-500 flex-shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-slate-750 border border-slate-700 flex items-center justify-center text-slate-500 flex-shrink-0">
                   <ImageIcon className="w-5 h-5" />
                 </div>
               )}
@@ -477,18 +511,32 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
               />
               <button
                 type="button"
+                disabled={processingImage}
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-medium transition-colors"
+                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 active:scale-95 disabled:opacity-50 text-slate-200 rounded-lg text-xs font-medium transition-all"
               >
-                Upload
+                {processingImage ? 'Processing...' : 'Upload'}
               </button>
               <button
                 type="button"
+                disabled={processingImage}
                 onClick={() => cameraInputRef.current?.click()}
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-medium transition-colors"
+                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 active:scale-95 disabled:opacity-50 text-slate-200 rounded-lg text-xs font-medium transition-all"
               >
                 Photo
               </button>
+              {imageUrl && (
+                <button
+                  type="button"
+                  disabled={processingImage}
+                  onClick={handleConvertCurrentToStudioWhite}
+                  title="Remove black background and replace with clean studio white"
+                  className="px-2.5 py-1.5 bg-rose-950/60 hover:bg-rose-900/80 active:scale-95 disabled:opacity-50 text-rose-300 border border-rose-500/40 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-sm"
+                >
+                  <Wand2 className="w-3 h-3 text-[#efaa9b]" />
+                  <span>White BG</span>
+                </button>
+              )}
             </div>
           </div>
 

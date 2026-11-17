@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useCurrency } from '../../hooks/useCurrency';
 import ProductForm from './ProductForm';
 import BarcodeLabelModal from './BarcodeLabelModal';
 import {
   AlertTriangle, FlaskConical, Edit2, PlusCircle, Download,
-  Search, ChevronDown, ChevronRight, Image as ImageIcon, Package, Filter, X, Tag, Boxes
+  Search, ChevronDown, ChevronRight, Image as ImageIcon, Package, Filter, X, Tag, Boxes, Wand2
 } from 'lucide-react';
 import { downloadCSV } from '../../utils/exportCsv';
+import { processImageStudioWhite } from '../../utils/imageStudioBackground';
 
 const ALL_CATEGORIES = ['All', 'Perfume', 'Cosmetics', 'Skincare', 'Haircare', 'Accessories', 'Body Care', 'Other'];
 
@@ -22,7 +23,53 @@ export default function ShowroomTable({ onRestockClick }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [collapsedCategories, setCollapsedCategories] = useState({});
+  const [cleaningImages, setCleaningImages] = useState(false);
+  const [cleanProgress, setCleanProgress] = useState('');
   const { format } = useCurrency();
+
+  // Batch scan all products with image, detecting and converting black backgrounds to studio white
+  const handleBatchCleanBackgrounds = async () => {
+    const productsWithImages = products.filter(p => p.imageUrl && p.imageUrl.startsWith('data:image'));
+    if (productsWithImages.length === 0) {
+      alert('No custom product images found in inventory to process.');
+      return;
+    }
+
+    if (!window.confirm(`Scan ${productsWithImages.length} products with photos and remove black backgrounds to clean studio white?`)) {
+      return;
+    }
+
+    setCleaningImages(true);
+    let updatedCount = 0;
+
+    try {
+      for (let i = 0; i < productsWithImages.length; i++) {
+        const p = productsWithImages[i];
+        setCleanProgress(`${i + 1}/${productsWithImages.length}`);
+
+        try {
+          const cleanedDataUrl = await processImageStudioWhite(p.imageUrl, { maxSize: 380, force: false });
+          // If the image was modified (detected dark background)
+          if (cleanedDataUrl && cleanedDataUrl !== p.imageUrl) {
+            await updateDoc(doc(db, 'products', p.id), {
+              imageUrl: cleanedDataUrl,
+              updatedAt: serverTimestamp(),
+            });
+            updatedCount++;
+          }
+        } catch (itemErr) {
+          console.warn(`Could not process image for ${p.name}:`, itemErr);
+        }
+      }
+
+      alert(`Complete! ${updatedCount} product image(s) with dark backgrounds were converted to clean Studio White.`);
+    } catch (err) {
+      alert('Batch image cleaning error: ' + err.message);
+    } finally {
+      setCleaningImages(false);
+      setCleanProgress('');
+    }
+  };
 
   useEffect(() => {
     return onSnapshot(collection(db, 'products'), snap => {
@@ -150,6 +197,17 @@ export default function ShowroomTable({ onRestockClick }) {
 
           <button
             type="button"
+            disabled={cleaningImages}
+            onClick={handleBatchCleanBackgrounds}
+            title="Scan product photos and convert dark/black backgrounds to clean studio white"
+            className="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 hover:border-rose-400 text-rose-300 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50"
+          >
+            <Wand2 className={`w-3.5 h-3.5 text-[#efaa9b] ${cleaningImages ? 'animate-spin' : ''}`} />
+            <span>{cleaningImages ? `Cleaning (${cleanProgress})...` : 'Studio White All'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportStockCSV}
             className="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 hover:border-[#efaa9b]/60 text-slate-200 rounded-xl text-xs font-semibold transition-colors"
           >
@@ -256,8 +314,8 @@ export default function ShowroomTable({ onRestockClick }) {
                             {/* Photo Thumbnail */}
                             <td className="px-3 py-2">
                               {p.imageUrl ? (
-                                <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-600 bg-black/40 flex-shrink-0">
-                                  <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
+                                <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-600/70 bg-white flex-shrink-0 p-0.5 shadow-sm">
+                                  <img src={p.imageUrl} alt={p.name} className="w-full h-full object-contain" />
                                 </div>
                               ) : (
                                 <div className="w-10 h-10 rounded-lg border border-slate-700 bg-slate-800 flex items-center justify-center flex-shrink-0 text-slate-500">

@@ -611,8 +611,8 @@ export default function POSView() {
                   >
                     {/* Thumbnail photo */}
                     {p.imageUrl ? (
-                      <div className="w-12 h-12 rounded-lg overflow-hidden border border-slate-700 bg-black/40 flex-shrink-0">
-                        <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                      <div className="w-12 h-12 rounded-lg overflow-hidden border border-slate-700/60 bg-white p-0.5 flex-shrink-0 shadow-sm">
+                        <img src={p.imageUrl} alt={p.name} className="w-full h-full object-contain group-hover:scale-105 transition-transform" />
                       </div>
                     ) : (
                       <div className="w-12 h-12 rounded-lg border border-slate-700 bg-slate-900/80 flex items-center justify-center flex-shrink-0 text-[#efaa9b] font-bold text-xs shadow-inner">
