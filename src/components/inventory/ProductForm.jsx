@@ -1,11 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../shared/Modal';
-import { doc, setDoc, deleteDoc, serverTimestamp, collection, getDocs } from 'firebase/firestore';
+import { doc, setDoc, deleteDoc, serverTimestamp, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2 } from 'lucide-react';
+import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2 } from 'lucide-react';
 import BarcodeScannerModal from '../shared/BarcodeScannerModal';
 
 const CATEGORIES = ['Perfume', 'Cosmetics', 'Skincare', 'Haircare', 'Accessories', 'Body Care', 'Other'];
+
+function playScanChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1760, ctx.currentTime);
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.1);
+  } catch (e) {}
+}
 
 export default function ProductForm({ isOpen, onClose, editProduct = null }) {
   const isEdit = !!editProduct;
@@ -28,6 +44,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
+  const [duplicateWarning, setDuplicateWarning] = useState(null);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
 
@@ -67,8 +84,98 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
       }
       setError('');
       setConfirmDelete(false);
+      setDuplicateWarning(null);
     }
   }, [isOpen, editProduct]);
+
+  // Physical USB / Bluetooth Barcode Scanner Gun Keystroke Interceptor
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let buffer = '';
+    let lastKeyTime = Date.now();
+
+    const handleKeyDown = (e) => {
+      const now = Date.now();
+      const diff = now - lastKeyTime;
+      lastKeyTime = now;
+
+      if (e.key === 'Enter') {
+        // Retail barcode scanners send digits under 50ms apart followed by Enter
+        if (buffer.length >= 4 && diff < 85) {
+          e.preventDefault();
+          const clean = buffer.trim();
+          setBarcode(clean);
+          playScanChime();
+          buffer = '';
+        } else {
+          buffer = '';
+        }
+        return;
+      }
+
+      // Check single printable character
+      if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (diff > 90) {
+          buffer = e.key;
+        } else {
+          buffer += e.key;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
+  // Check for duplicate barcodes when adding a new product
+  useEffect(() => {
+    if (!isOpen || isEdit || !barcode || barcode.trim().length < 3) {
+      setDuplicateWarning(null);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const clean = barcode.trim();
+        const safeDocId = clean.replace(/[\/\\]/g, '-');
+        const snap = await getDocs(query(collection(db, 'products'), where('barcode', '==', clean)));
+        
+        let found = null;
+        if (!snap.empty) {
+          found = snap.docs[0].data();
+        } else {
+          // Check by doc id
+          const idSnap = await getDocs(query(collection(db, 'products'), where('__name__', '==', safeDocId)));
+          if (!idSnap.empty) {
+            found = idSnap.docs[0].data();
+          }
+        }
+
+        if (found) {
+          setDuplicateWarning({
+            name: found.name || 'Unnamed Product',
+            price: found.retailPrice || 0,
+            barcode: clean,
+          });
+        } else {
+          setDuplicateWarning(null);
+        }
+      } catch (e) {
+        console.warn('Duplicate barcode check skipped:', e);
+      }
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [barcode, isEdit, isOpen]);
+
+  // Auto-generate a clean unique store barcode/SKU (e.g. JAM-839201)
+  const handleAutoGenerateSku = () => {
+    const randomDigits = Math.floor(100000 + Math.random() * 900000);
+    const newSku = `JAM-${randomDigits}`;
+    setBarcode(newSku);
+    playScanChime();
+  };
 
   // Client-side HTML5 canvas image compressor to max 320x320
   const handleImageFile = (e) => {
@@ -114,7 +221,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
     const cleanName = name.trim();
 
     if (!cleanBarcode) {
-      setError('Barcode / SKU is mandatory. Please enter a valid barcode.');
+      setError('Barcode / SKU is mandatory. Please scan, enter, or auto-generate a valid barcode.');
       return;
     }
     if (!cleanName) {
@@ -127,6 +234,9 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
 
     try {
       const selectedSupplier = suppliersList.find(s => s.id === supplierId);
+      // Sanitize document ID for safe Firestore storage (slashes are replaced with hyphens)
+      const safeDocId = (isEdit && editProduct?.id) ? editProduct.id : cleanBarcode.replace(/[\/\\]/g, '-');
+
       const payload = {
         barcode: cleanBarcode,
         name: cleanName,
@@ -146,8 +256,8 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         updatedAt: serverTimestamp(),
       };
 
-      // If editing and barcode changed, remove old document to prevent ghost entries
-      if (isEdit && editProduct.id && editProduct.id !== cleanBarcode) {
+      // If editing and barcode doc ID changed, remove old document to prevent duplicate entries
+      if (isEdit && editProduct.id && editProduct.id !== safeDocId) {
         await deleteDoc(doc(db, 'products', editProduct.id));
       }
 
@@ -155,9 +265,10 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         payload.createdAt = serverTimestamp();
       }
 
-      await setDoc(doc(db, 'products', cleanBarcode), payload, { merge: true });
+      await setDoc(doc(db, 'products', safeDocId), payload, { merge: true });
       onClose();
     } catch (err) {
+      console.error('Save product error:', err);
       setError('Save failed: ' + err.message);
     } finally {
       setSaving(false);
@@ -170,7 +281,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
       return;
     }
     try {
-      const docId = editProduct.id || barcode;
+      const docId = editProduct.id || barcode.trim().replace(/[\/\\]/g, '-');
       await deleteDoc(doc(db, 'products', docId));
       onClose();
     } catch (err) {
@@ -212,7 +323,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
               form="product-form"
               type="submit"
               disabled={saving}
-              className="flex items-center gap-1.5 px-4 py-2 bg-rose-500 hover:bg-rose-400 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 bg-rose-500 hover:bg-rose-400 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors shadow-md"
             >
               <Save className="w-4 h-4" />
               {saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Product'}
@@ -231,32 +342,71 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center gap-1.5">
-              <Barcode className="w-3.5 h-3.5 text-[#efaa9b]" />
-              Barcode / SKU <span className="text-[#efaa9b] font-bold">* (Mandatory)</span>
+            <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Barcode className="w-3.5 h-3.5 text-[#efaa9b]" />
+                Barcode / SKU <span className="text-[#efaa9b] font-bold">*</span>
+              </span>
+              <span className="text-[10px] text-slate-400 font-normal">Hardware Scanner ready</span>
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <input
                 type="text"
                 value={barcode}
                 onChange={e => setBarcode(e.target.value)}
                 required
-                placeholder="e.g. 6001234567890"
-                className="flex-1 bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#efaa9b] focus:ring-1 focus:ring-[#efaa9b] transition-colors"
+                placeholder="Scan or enter code..."
+                className="flex-1 bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-[#efaa9b] focus:ring-1 focus:ring-[#efaa9b] transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setScannerOpen(true)}
-                title="Scan barcode with camera"
-                className="flex items-center gap-1.5 px-3 py-2 bg-[#efaa9b] hover:bg-[#e89887] text-[#45150b] rounded-lg font-bold text-xs transition-colors flex-shrink-0"
+                title="Scan barcode with camera or AI photo"
+                className="flex items-center gap-1 px-3 py-2 bg-[#efaa9b] hover:bg-[#e89887] active:scale-95 text-[#45150b] rounded-lg font-bold text-xs transition-all shadow-sm flex-shrink-0"
               >
-                <Camera className="w-4 h-4" />
+                <Camera className="w-3.5 h-3.5" />
                 <span>Scan</span>
               </button>
+              <button
+                type="button"
+                onClick={handleAutoGenerateSku}
+                title="Generate store barcode / SKU"
+                className="flex items-center gap-1 px-2.5 py-2 bg-slate-750 hover:bg-slate-700 active:scale-95 text-rose-300 border border-rose-500/30 rounded-lg font-semibold text-xs transition-all flex-shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-rose-400" />
+                <span>Auto</span>
+              </button>
             </div>
-            <span className="text-[11px] text-slate-500 mt-0.5 block">
-              Type or click Scan to capture from product barcode.
-            </span>
+
+            {/* Visual confirmation badge */}
+            {barcode && (
+              <div className="mt-1 flex items-center justify-between text-[11px] text-emerald-400 font-mono bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1 rounded-md">
+                <span className="flex items-center gap-1.5 truncate">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                  Code: <strong className="text-white">{barcode}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setBarcode('')}
+                  className="text-slate-400 hover:text-white text-[10px] ml-2"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+
+            {/* Duplicate barcode alert */}
+            {duplicateWarning && (
+              <div className="mt-1.5 p-2 bg-amber-950/50 border border-amber-700/60 rounded-lg text-xs text-amber-200 flex items-start gap-1.5 animate-in fade-in">
+                <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-amber-300">Barcode Already Exists</p>
+                  <p className="text-[11px] text-amber-200/90 mt-0.5">
+                    Assigned to <strong>"{duplicateWarning.name}"</strong> (${duplicateWarning.price}). Saving will overwrite this item.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
@@ -289,6 +439,59 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
             </select>
           </div>
 
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Product Image
+            </label>
+            <div className="flex items-center gap-2">
+              {imageUrl ? (
+                <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-slate-600 flex-shrink-0">
+                  <img src={imageUrl} alt="preview" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="absolute top-0 right-0 bg-red-600 text-white rounded-bl p-0.5"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-lg bg-slate-750 border border-slate-700 flex items-center justify-center text-slate-500 flex-shrink-0">
+                  <ImageIcon className="w-5 h-5" />
+                </div>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageFile}
+                className="hidden"
+              />
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleImageFile}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-medium transition-colors"
+              >
+                Upload
+              </button>
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-medium transition-colors"
+              >
+                Photo
+              </button>
+            </div>
+          </div>
+
           <div className="sm:col-span-2">
             <label className="block text-xs font-medium text-slate-300 mb-1">
               Product Name <span className="text-rose-400 font-bold">*</span>
@@ -298,85 +501,9 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
               value={name}
               onChange={e => setName(e.target.value)}
               required
-              placeholder="e.g. Tres Semme - Flawless Curls Green"
-              className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400 transition-colors"
+              placeholder="e.g. Vanilla Lace Body Mist 250ml"
+              className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400"
             />
-          </div>
-
-          {/* Product Photo section */}
-          <div className="sm:col-span-2 bg-slate-700/40 border border-slate-600/70 rounded-xl p-3">
-            <label className="block text-xs font-semibold text-slate-300 mb-2 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <ImageIcon className="w-3.5 h-3.5 text-[#efaa9b]" />
-                Product Photo (Optional — Helps cashier recognize item)
-              </span>
-              {imageUrl && (
-                <button
-                  type="button"
-                  onClick={() => setImageUrl('')}
-                  className="text-[11px] text-rose-400 hover:text-rose-300 flex items-center gap-1"
-                >
-                  <X className="w-3 h-3" /> Remove Photo
-                </button>
-              )}
-            </label>
-
-            <div className="flex items-center gap-3">
-              {imageUrl ? (
-                <div className="w-16 h-16 rounded-lg overflow-hidden border-2 border-[#efaa9b] flex-shrink-0 bg-black/40">
-                  <img src={imageUrl} alt="Product preview" className="w-full h-full object-cover" />
-                </div>
-              ) : (
-                <div className="w-16 h-16 rounded-lg border border-dashed border-slate-500 flex items-center justify-center flex-shrink-0 bg-slate-800 text-slate-500">
-                  <ImageIcon className="w-6 h-6 opacity-40" />
-                </div>
-              )}
-
-              <div className="flex-1 space-y-1.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* File upload from gallery/desktop */}
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-medium transition-colors"
-                  >
-                    <ImageIcon className="w-3.5 h-3.5 text-[#efaa9b]" />
-                    <span>Upload Photo</span>
-                  </button>
-
-                  {/* Direct Camera Capture */}
-                  <button
-                    type="button"
-                    onClick={() => cameraInputRef.current?.click()}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#efaa9b] hover:bg-[#e89887] text-[#45150b] rounded-lg text-xs font-bold transition-colors shadow-sm"
-                  >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>Take Photo</span>
-                  </button>
-                </div>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageFile}
-                  className="hidden"
-                />
-
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleImageFile}
-                  className="hidden"
-                />
-
-                <p className="text-[11px] text-slate-400">
-                  Snap a quick photo with your phone or select an image. Photos are automatically compressed for high performance.
-                </p>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -480,8 +607,9 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         isOpen={scannerOpen}
         onClose={() => setScannerOpen(false)}
         onScan={(scanned) => {
-          setBarcode(scanned);
-          setScannerOpen(false);
+          if (scanned) {
+            setBarcode(scanned);
+          }
         }}
         title="Scan Product Barcode"
       />
