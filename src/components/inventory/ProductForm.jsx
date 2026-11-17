@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../shared/Modal';
 import { doc, setDoc, deleteDoc, serverTimestamp, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2, RotateCw } from 'lucide-react';
+import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2, RotateCw, Undo2 } from 'lucide-react';
 import BarcodeScannerModal from '../shared/BarcodeScannerModal';
 import { enhanceProductPhoto, rotateProductImage } from '../../utils/productImageEnhancer';
 
@@ -40,6 +40,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
   const [storeroomQty, setStoreroomQty] = useState(0);
   const [reorderTrigger, setReorderTrigger] = useState(10);
   const [imageUrl, setImageUrl] = useState('');
+  const [originalImageUrl, setOriginalImageUrl] = useState('');
   const [processingImage, setProcessingImage] = useState(false);
 
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -69,8 +70,8 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         setShowroomQty(editProduct.showroomQty != null ? editProduct.showroomQty : 0);
         setStoreroomQty(editProduct.storeroomQty != null ? editProduct.storeroomQty : 0);
         setReorderTrigger(editProduct.reorderTrigger != null ? editProduct.reorderTrigger : 10);
-        // Prioritize original untouched photo if available
-        setImageUrl(editProduct.originalImageUrl || editProduct.imageUrl || '');
+        setImageUrl(editProduct.imageUrl || editProduct.originalImageUrl || '');
+        setOriginalImageUrl(editProduct.originalImageUrl || editProduct.imageUrl || '');
       } else {
         setBarcode('');
         setName('');
@@ -84,6 +85,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         setStoreroomQty(0);
         setReorderTrigger(10);
         setImageUrl('');
+        setOriginalImageUrl('');
       }
       setError('');
       setConfirmDelete(false);
@@ -180,20 +182,32 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
     playScanChime();
   };
 
-  // Professional photo enhancer: auto-clarity, unsharp-mask, auto-levels, and square straighten (NO background removal)
+  // Professional photo enhancer: stores untouched raw upload in originalImageUrl, then enhances working image
   const handleImageFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setProcessingImage(true);
     try {
-      const enhancedDataUrl = await enhanceProductPhoto(file, { targetSize: 480, quality: 0.92 });
+      // 1. Read raw pristine upload and preserve permanently as originalImageUrl
+      const rawDataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      setOriginalImageUrl(rawDataUrl);
+
+      // 2. Apply gentle non-destructive enhancement (auto-clarity, unsharp-mask, 1:1 framing)
+      const enhancedDataUrl = await enhanceProductPhoto(rawDataUrl, { targetSize: 480, quality: 0.92 });
       setImageUrl(enhancedDataUrl);
     } catch (err) {
       console.warn('Image enhancement fallback:', err);
-      // Fallback simple reader
       const reader = new FileReader();
-      reader.onload = (event) => setImageUrl(event.target.result);
+      reader.onload = (event) => {
+        setImageUrl(event.target.result);
+        setOriginalImageUrl(event.target.result);
+      };
       reader.readAsDataURL(file);
     } finally {
       setProcessingImage(false);
@@ -211,6 +225,13 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
       console.warn('Rotation failed:', err);
     } finally {
       setProcessingImage(false);
+    }
+  };
+
+  // Undo any edit/rotation and instantly revert to the original raw uploaded photo
+  const handleUndoToOriginal = () => {
+    if (originalImageUrl) {
+      setImageUrl(originalImageUrl);
     }
   };
 
@@ -250,6 +271,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         storeroomQty: parseInt(storeroomQty, 10) || 0,
         reorderTrigger: parseInt(reorderTrigger, 10) || 10,
         imageUrl: imageUrl || '',
+        originalImageUrl: originalImageUrl || imageUrl || '',
         isTester: editProduct?.isTester || false,
         isDamaged: editProduct?.isDamaged || false,
         updatedAt: serverTimestamp(),
@@ -505,6 +527,18 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
                 >
                   <RotateCw className="w-3.5 h-3.5 text-[#efaa9b]" />
                   <span>Rotate</span>
+                </button>
+              )}
+              {originalImageUrl && originalImageUrl !== imageUrl && (
+                <button
+                  type="button"
+                  disabled={processingImage}
+                  onClick={handleUndoToOriginal}
+                  title="Undo all edits and revert back to the original photo as first uploaded"
+                  className="px-3 py-2 bg-amber-950/70 hover:bg-amber-900 active:scale-95 text-amber-200 border border-amber-500/50 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm"
+                >
+                  <Undo2 className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Undo Edit (Revert)</span>
                 </button>
               )}
             </div>
