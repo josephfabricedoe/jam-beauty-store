@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../shared/Modal';
 import { doc, setDoc, deleteDoc, serverTimestamp, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2, Wand2, Loader2 } from 'lucide-react';
+import { Save, Trash2, AlertCircle, Barcode, Camera, Image as ImageIcon, X, Building2, Sparkles, CheckCircle2, Wand2, Loader2, RotateCcw } from 'lucide-react';
 import BarcodeScannerModal from '../shared/BarcodeScannerModal';
-import { processImageStudioWhite } from '../../utils/imageStudioBackground';
+import { processImageStudio } from '../../utils/imageStudioBackground';
 
 const CATEGORIES = ['Perfume', 'Cosmetics', 'Skincare', 'Haircare', 'Accessories', 'Body Care', 'Other'];
 
@@ -40,6 +40,9 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
   const [storeroomQty, setStoreroomQty] = useState(0);
   const [reorderTrigger, setReorderTrigger] = useState(10);
   const [imageUrl, setImageUrl] = useState('');
+  const [originalImageUrl, setOriginalImageUrl] = useState('');
+  const [photoMode, setPhotoMode] = useState('original'); // 'original' | 'frame' | 'cutout'
+  const [processingImage, setProcessingImage] = useState(false);
 
   const [scannerOpen, setScannerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -69,6 +72,8 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         setStoreroomQty(editProduct.storeroomQty != null ? editProduct.storeroomQty : 0);
         setReorderTrigger(editProduct.reorderTrigger != null ? editProduct.reorderTrigger : 10);
         setImageUrl(editProduct.imageUrl || '');
+        setOriginalImageUrl(editProduct.originalImageUrl || editProduct.imageUrl || '');
+        setPhotoMode(editProduct.photoMode || 'original');
       } else {
         setBarcode('');
         setName('');
@@ -82,6 +87,8 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         setStoreroomQty(0);
         setReorderTrigger(10);
         setImageUrl('');
+        setOriginalImageUrl('');
+        setPhotoMode('original');
       }
       setError('');
       setConfirmDelete(false);
@@ -178,63 +185,44 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
     playScanChime();
   };
 
-  const [processingImage, setProcessingImage] = useState(false);
-  const [studioWhiteApplied, setStudioWhiteApplied] = useState(false);
-
-  // Client-side HTML5 canvas image processor: automatically removes black background for studio white
+  // Safe non-destructive image processor: NEVER destroys or bleaches original photos
   const handleImageFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setProcessingImage(true);
     try {
-      const studioWhiteDataUrl = await processImageStudioWhite(file, { maxSize: 380, force: true });
-      setImageUrl(studioWhiteDataUrl);
-      setStudioWhiteApplied(true);
+      // 1. Load clean compressed photo (preserves 100% of original photo without eating pixels)
+      const rawDataUrl = await processImageStudio(file, 'compress', { maxSize: 420 });
+      setOriginalImageUrl(rawDataUrl);
+      setImageUrl(rawDataUrl);
+      setPhotoMode('original');
     } catch (err) {
-      console.warn('Studio white processing error, using standard compression:', err);
-      // Fallback standard canvas
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_SIZE = 360;
-          let width = img.width;
-          let height = img.height;
-          if (width > height && width > MAX_SIZE) {
-            height = Math.round((height * MAX_SIZE) / width);
-            width = MAX_SIZE;
-          } else if (height > MAX_SIZE) {
-            width = Math.round((width * MAX_SIZE) / height);
-            height = MAX_SIZE;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, width, height);
-          ctx.drawImage(img, 0, 0, width, height);
-          setImageUrl(canvas.toDataURL('image/jpeg', 0.88));
-        };
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
+      console.warn('Image processing fallback:', err);
     } finally {
       setProcessingImage(false);
     }
   };
 
-  // Convert currently loaded image (e.g. from existing product) to Studio White
-  const handleConvertCurrentToStudioWhite = async () => {
-    if (!imageUrl || processingImage) return;
+  // Switch photo style non-destructively: 'original' | 'frame' (Studio White Safe) | 'cutout'
+  const handleApplyPhotoMode = async (targetMode) => {
+    const source = originalImageUrl || imageUrl;
+    if (!source || processingImage) return;
+
+    if (targetMode === 'original') {
+      setImageUrl(source);
+      setPhotoMode('original');
+      return;
+    }
+
     setProcessingImage(true);
     try {
-      const converted = await processImageStudioWhite(imageUrl, { maxSize: 380, force: true });
-      setImageUrl(converted);
-      setStudioWhiteApplied(true);
+      const processed = await processImageStudio(source, targetMode, { targetSize: 420, maxSize: 420 });
+      setImageUrl(processed);
+      setPhotoMode(targetMode);
     } catch (err) {
-      alert('Could not convert image background: ' + err.message);
+      console.warn('Failed to apply photo mode:', err);
+      alert('Could not apply effect: ' + err.message);
     } finally {
       setProcessingImage(false);
     }
@@ -276,6 +264,8 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
         storeroomQty: parseInt(storeroomQty, 10) || 0,
         reorderTrigger: parseInt(reorderTrigger, 10) || 10,
         imageUrl: imageUrl || '',
+        originalImageUrl: originalImageUrl || imageUrl || '',
+        photoMode: photoMode || 'original',
         isTester: editProduct?.isTester || false,
         isDamaged: editProduct?.isDamaged || false,
         updatedAt: serverTimestamp(),
@@ -467,12 +457,23 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1 flex items-center justify-between">
               <span>Product Image</span>
-              {studioWhiteApplied && (
+              {photoMode === 'frame' && (
                 <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> Studio White Active
                 </span>
               )}
+              {photoMode === 'cutout' && (
+                <span className="text-[10px] text-amber-400 font-semibold flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> Edge Cutout
+                </span>
+              )}
+              {photoMode === 'original' && imageUrl && (
+                <span className="text-[10px] text-slate-400">
+                  Original Photo
+                </span>
+              )}
             </label>
+
             <div className="flex items-center gap-2">
               {imageUrl ? (
                 <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-white border border-slate-600 flex-shrink-0 p-0.5 shadow-sm">
@@ -481,7 +482,8 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
                     type="button"
                     onClick={() => {
                       setImageUrl('');
-                      setStudioWhiteApplied(false);
+                      setOriginalImageUrl('');
+                      setPhotoMode('original');
                     }}
                     className="absolute top-0 right-0 bg-red-600 text-white rounded-bl p-0.5 shadow"
                     title="Remove image"
@@ -515,7 +517,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
                 onClick={() => fileInputRef.current?.click()}
                 className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 active:scale-95 disabled:opacity-50 text-slate-200 rounded-lg text-xs font-medium transition-all"
               >
-                {processingImage ? 'Processing...' : 'Upload'}
+                {processingImage ? 'Loading...' : 'Upload'}
               </button>
               <button
                 type="button"
@@ -525,19 +527,58 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
               >
                 Photo
               </button>
-              {imageUrl && (
-                <button
-                  type="button"
-                  disabled={processingImage}
-                  onClick={handleConvertCurrentToStudioWhite}
-                  title="Remove black background and replace with clean studio white"
-                  className="px-2.5 py-1.5 bg-rose-950/60 hover:bg-rose-900/80 active:scale-95 disabled:opacity-50 text-rose-300 border border-rose-500/40 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-sm"
-                >
-                  <Wand2 className="w-3 h-3 text-[#efaa9b]" />
-                  <span>White BG</span>
-                </button>
-              )}
             </div>
+
+            {/* Non-destructive style options: protects original photo completely */}
+            {imageUrl && (
+              <div className="mt-2 p-2 bg-slate-800/80 border border-slate-700/70 rounded-xl space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
+                  <span>Photo Enhancement:</span>
+                  <span className="text-[10px] text-emerald-400 font-normal">Zero image eating</span>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={processingImage}
+                    onClick={() => handleApplyPhotoMode('original')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                      photoMode === 'original'
+                        ? 'bg-rose-500 text-white shadow-sm'
+                        : 'bg-slate-700 hover:bg-slate-600 text-slate-300'
+                    }`}
+                  >
+                    Original Photo
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingImage}
+                    onClick={() => handleApplyPhotoMode('frame')}
+                    title="Safely frames the product on pure white canvas with soft feathering — 100% safe, no bleaching"
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                      photoMode === 'frame'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-slate-700 hover:bg-slate-600 text-emerald-300'
+                    }`}
+                  >
+                    <Wand2 className="w-3 h-3 text-[#efaa9b]" />
+                    <span>✨ Studio White (Safe)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingImage}
+                    onClick={() => handleApplyPhotoMode('cutout')}
+                    title="Edge-guarded Sobel cutout"
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                      photoMode === 'cutout'
+                        ? 'bg-amber-600 text-white shadow-sm'
+                        : 'bg-slate-700 hover:bg-slate-600 text-amber-300'
+                    }`}
+                  >
+                    <span>⚡ Edge Cutout</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="sm:col-span-2">

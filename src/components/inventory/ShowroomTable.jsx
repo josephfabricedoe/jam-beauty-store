@@ -9,7 +9,7 @@ import {
   Search, ChevronDown, ChevronRight, Image as ImageIcon, Package, Filter, X, Tag, Boxes, Wand2
 } from 'lucide-react';
 import { downloadCSV } from '../../utils/exportCsv';
-import { processImageStudioWhite } from '../../utils/imageStudioBackground';
+import { processImageStudio } from '../../utils/imageStudioBackground';
 
 const ALL_CATEGORIES = ['All', 'Perfume', 'Cosmetics', 'Skincare', 'Haircare', 'Accessories', 'Body Care', 'Other'];
 
@@ -48,8 +48,8 @@ export default function ShowroomTable({ onRestockClick }) {
         setCleanProgress(`${i + 1}/${productsWithImages.length}`);
 
         try {
-          const cleanedDataUrl = await processImageStudioWhite(p.imageUrl, { maxSize: 380, force: false });
-          // If the image was modified (detected dark background)
+          // Use safe studio framing: centers on pure white canvas without bleaching dark bottles
+          const cleanedDataUrl = await processImageStudio(p.imageUrl, 'frame', { targetSize: 420 });
           if (cleanedDataUrl && cleanedDataUrl !== p.imageUrl) {
             await updateDoc(doc(db, 'products', p.id), {
               imageUrl: cleanedDataUrl,
