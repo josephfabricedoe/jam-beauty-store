@@ -3,6 +3,7 @@ import Modal from '../shared/Modal';
 import { collection, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../hooks/useAuth';
+import BarcodeScannerModal from '../shared/BarcodeScannerModal';
 import { 
   ClipboardCheck, 
   Store, 
@@ -16,7 +17,8 @@ import {
   Clock, 
   Save, 
   RotateCcw,
-  Check
+  Check,
+  Camera
 } from 'lucide-react';
 
 const REASON_PRESETS = [
@@ -48,6 +50,44 @@ export default function StockAuditModal({ isOpen, onClose }) {
   // Audit history
   const [historyLogs, setHistoryLogs] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  // Physical Barcode Scanner Gun Interceptor for Stock Audits
+  useEffect(() => {
+    if (!isOpen || viewMode !== 'audit') return;
+
+    let buffer = '';
+    let lastKeyTime = Date.now();
+
+    const handleKeyDown = (e) => {
+      const now = Date.now();
+      const diff = now - lastKeyTime;
+      lastKeyTime = now;
+
+      if (e.key === 'Enter') {
+        if (buffer.length >= 3 && diff < 85) {
+          e.preventDefault();
+          const clean = buffer.trim();
+          setSearchTerm(clean);
+          buffer = '';
+        } else {
+          buffer = '';
+        }
+        return;
+      }
+
+      if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (diff > 90) {
+          buffer = e.key;
+        } else {
+          buffer += e.key;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, viewMode]);
 
   // Live products listener
   useEffect(() => {
@@ -375,15 +415,26 @@ export default function StockAuditModal({ isOpen, onClose }) {
           <>
             {/* Filter and Search */}
             <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={e => setSearchTerm(e.target.value)}
-                  placeholder="Search item name, SKU, or barcode..."
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#efaa9b]"
-                />
+              <div className="relative flex-1 flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                    placeholder="Search item name, SKU, or barcode..."
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#efaa9b]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScannerOpen(true)}
+                  title="Scan barcode with camera"
+                  className="flex items-center gap-1.5 px-3 py-2 bg-[#efaa9b] hover:bg-[#e89887] active:scale-95 text-[#45150b] rounded-xl font-bold text-xs transition-all shadow-sm flex-shrink-0"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Scan</span>
+                </button>
               </div>
               <select
                 value={categoryFilter}
@@ -563,6 +614,18 @@ export default function StockAuditModal({ isOpen, onClose }) {
           </div>
         )}
       </div>
+
+      {/* Barcode scanner modal for stock auditing */}
+      <BarcodeScannerModal
+        isOpen={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScan={(scanned) => {
+          if (scanned) {
+            setSearchTerm(scanned);
+          }
+        }}
+        title="Scan Barcode for Stock Audit"
+      />
     </Modal>
   );
 }

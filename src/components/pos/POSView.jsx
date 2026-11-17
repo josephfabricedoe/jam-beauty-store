@@ -186,6 +186,48 @@ export default function POSView() {
     setSearching(false);
   };
 
+  // Physical USB / Bluetooth Barcode Scanner Gun Keystroke Interceptor for instant checkout
+  useEffect(() => {
+    let buffer = '';
+    let lastKeyTime = Date.now();
+
+    const handleKeyDown = (e) => {
+      const activeEl = document.activeElement;
+      const isInput = activeEl?.tagName === 'INPUT' || activeEl?.tagName === 'TEXTAREA';
+      const isSearchInput = activeEl?.placeholder?.includes('Search');
+
+      const now = Date.now();
+      const diff = now - lastKeyTime;
+      lastKeyTime = now;
+
+      if (e.key === 'Enter') {
+        if (buffer.length >= 3 && diff < 85) {
+          e.preventDefault();
+          const clean = buffer.trim();
+          handleSearch(clean);
+          buffer = '';
+        } else {
+          buffer = '';
+        }
+        return;
+      }
+
+      if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Only capture scanner bursts if outside text fields or inside search
+        if (!isInput || isSearchInput) {
+          if (diff > 90) {
+            buffer = e.key;
+          } else {
+            buffer += e.key;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [allProducts]);
+
   const addToCart = (product) => {
     setCartItems(prev => {
       const existing = prev.findIndex(i => (i.product.id === product.id || i.product.barcode === product.barcode) && i.pricingMode !== 'discount');
