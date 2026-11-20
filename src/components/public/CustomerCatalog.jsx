@@ -6,7 +6,8 @@ import {
   Search, ShoppingBag, MessageCircle, MapPin, Phone,
   Sparkles, Check, ChevronRight, X, ArrowUpRight, ShieldCheck,
   Truck, Plus, Minus, Trash2, ArrowRight, CheckCircle2,
-  SlidersHorizontal, ArrowUpDown, RotateCcw, Filter
+  SlidersHorizontal, ArrowUpDown, RotateCcw, Filter,
+  ZoomIn, Maximize2
 } from 'lucide-react';
 
 export const CATEGORIES = [
@@ -83,6 +84,20 @@ export default function CustomerCatalog({ onGoToLogin }) {
   const [orderNotes, setOrderNotes] = useState('');
   const [formError, setFormError] = useState('');
   const [orderSubmitted, setOrderSubmitted] = useState(false);
+  const [showcaseProduct, setShowcaseProduct] = useState(null);
+
+  // Close 3x Showcase Modal on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setShowcaseProduct(null);
+      }
+    };
+    if (showcaseProduct) {
+      window.addEventListener('keydown', handleKeyDown);
+      return () => window.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [showcaseProduct]);
 
   // Dynamic store configuration from CMS (or defaults)
   const businessWhatsApp = storeSettings?.whatsappNumber || '0778433270';
@@ -1099,8 +1114,12 @@ export default function CustomerCatalog({ onGoToLogin }) {
                   key={pId}
                   className="bg-white rounded-xl border border-[#eee7de] hover:border-[#df9487]/60 overflow-hidden flex flex-col justify-between transition-all hover:shadow-lg group"
                 >
-                  {/* Photo area */}
-                  <div className="relative aspect-square bg-white overflow-hidden flex items-center justify-center">
+                  {/* Photo area with 3x Showcase Zoom */}
+                  <div
+                    onClick={() => setShowcaseProduct(product)}
+                    className="relative aspect-square bg-white overflow-hidden flex items-center justify-center cursor-zoom-in"
+                    title={`Click to view 3x enlarged showcase of ${product.name}`}
+                  >
                     {product.imageUrl ? (
                       <img
                         src={product.imageUrl}
@@ -1114,6 +1133,14 @@ export default function CustomerCatalog({ onGoToLogin }) {
                         <span className="text-[10px] tracking-wider uppercase font-semibold text-stone-400 mt-1">JAM Beauty</span>
                       </div>
                     )}
+
+                    {/* Quick 3x Enlarge Pill on Hover */}
+                    <div className="absolute inset-0 bg-stone-900/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                      <span className="px-2.5 py-1 bg-stone-900/80 backdrop-blur-sm text-white text-[10px] font-semibold rounded-full flex items-center gap-1.5 shadow-md transform translate-y-1 group-hover:translate-y-0 transition-transform">
+                        <Maximize2 className="w-3 h-3 text-[#efaa9b]" />
+                        <span>View 3x Size</span>
+                      </span>
+                    </div>
 
                     <div className="absolute top-2 left-2 flex flex-col gap-1 items-start">
                       {(top20BestsellerSet.has(pId) || top20BestsellerSet.has(product.id) || top20BestsellerSet.has(product.barcode)) && (
@@ -1699,6 +1726,112 @@ export default function CustomerCatalog({ onGoToLogin }) {
               >
                 Show {filtered.length} Product{filtered.length !== 1 ? 's' : ''}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3X HIGH-QUALITY PRODUCT SHOWCASE LIGHTBOX MODAL */}
+      {showcaseProduct && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+          onClick={() => setShowcaseProduct(null)}
+        >
+          <div 
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-stone-200 flex flex-col md:flex-row overflow-hidden relative"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Close button */}
+            <button
+              type="button"
+              onClick={() => setShowcaseProduct(null)}
+              className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-stone-700 shadow-md flex items-center justify-center transition-all hover:scale-105"
+              title="Close preview (Esc)"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* 3x Maximized Image Showcase Area */}
+            <div className="md:w-3/5 bg-gradient-to-b from-[#fbf9f6] to-[#f4eee6] p-6 sm:p-8 flex items-center justify-center relative min-h-[320px] sm:min-h-[420px]">
+              {showcaseProduct.imageUrl ? (
+                <img
+                  src={showcaseProduct.imageUrl}
+                  alt={showcaseProduct.name}
+                  className="w-full h-full max-h-[420px] object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-stone-400">
+                  <ShoppingBag className="w-16 h-16 stroke-1 mb-2" />
+                  <span className="text-xs uppercase tracking-widest font-semibold">JAM Beauty Store</span>
+                </div>
+              )}
+              <div className="absolute bottom-3 left-3 sm:left-4 text-[10px] text-stone-500 font-semibold bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1.5">
+                <Sparkles className="w-3 h-3 text-[#df9487]" />
+                <span>3x High-Definition Showcase</span>
+              </div>
+            </div>
+
+            {/* Product Details & Actions */}
+            <div className="md:w-2/5 p-6 flex flex-col justify-between bg-white">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#efaa9b]/20 text-[#8c655d] uppercase tracking-wider">
+                    {showcaseProduct.category || 'Beauty'}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    (showcaseProduct.showroomQty || 0) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'
+                  }`}>
+                    {(showcaseProduct.showroomQty || 0) > 0 ? 'In Stock' : 'Order on Req'}
+                  </span>
+                </div>
+
+                <h3 className="font-serif text-lg sm:text-xl font-bold text-[#3b1912] leading-snug mb-1">
+                  {showcaseProduct.name}
+                </h3>
+
+                {showcaseProduct.barcode && (
+                  <p className="text-xs text-stone-400 font-mono mb-4">
+                    Code: {showcaseProduct.barcode}
+                  </p>
+                )}
+
+                <div className="p-3.5 bg-[#faf8f5] rounded-2xl border border-[#f0ebe4] mb-5">
+                  <span className="text-[10px] uppercase tracking-wider text-stone-400 font-bold block mb-0.5">Price</span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-2xl font-bold text-[#3b1912]">
+                      ${Number(showcaseProduct.retailPrice || 0).toFixed(2)}
+                    </span>
+                    <span className="text-xs font-semibold text-stone-500">
+                      (L${(Number(showcaseProduct.retailPrice || 0) * (exchangeRate || 197)).toLocaleString(undefined, { maximumFractionDigits: 0 })})
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-4 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    addToBag(showcaseProduct);
+                    setIsBagOpen(true);
+                    setShowcaseProduct(null);
+                  }}
+                  className="w-full py-3 px-4 bg-[#df9487] hover:bg-[#d48476] active:scale-98 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Add to Shopping Bag</span>
+                </button>
+
+                <a
+                  href={`https://wa.me/${cleanWhatsAppPhone(businessWhatsApp)}?text=${encodeURIComponent(`Hi JAM Beauty Store! I'm interested in: ${showcaseProduct.name} (Code: ${showcaseProduct.barcode || ''}) priced at $${showcaseProduct.retailPrice}. Is it in stock?`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2.5 px-4 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                  <span>Inquire on WhatsApp</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
