@@ -1,14 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../shared/Modal';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { collection, getDocs, writeBatch, doc, getDoc } from 'firebase/firestore';
+import { collection, getDocs, writeBatch, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../firebase/config';
+import { useAuth } from '../../hooks/useAuth';
+import { isOwnerEmail, normalizeRole } from '../../utils/rbac';
 import { ShieldAlert, Trash2, AlertTriangle, CheckCircle, Lock, Mail, RefreshCw } from 'lucide-react';
 
 export default function FactoryResetModal({ isOpen, onClose }) {
+  const { currentUser } = useAuth();
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [confirmPhrase, setConfirmPhrase] = useState('');
+
+  // Auto prefill admin email if currently logged in
+  useEffect(() => {
+    if (isOpen && currentUser?.email && !adminEmail) {
+      setAdminEmail(currentUser.email);
+    }
+  }, [isOpen, currentUser]);
 
   // Items to reset
   const [wipeSales, setWipeSales] = useState(true);
@@ -57,12 +67,36 @@ export default function FactoryResetModal({ isOpen, onClose }) {
       const cred = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
       const user = cred.user;
 
-      // 2. Check if user is an admin in Firestore
+      // 2. Check if user is an admin or owner in Firestore or has an owner email
       const userDoc = await getDoc(doc(db, 'users', user.uid));
-      const role = userDoc.exists() ? userDoc.data().role : null;
+      const rawRole = userDoc.exists() ? userDoc.data().role : null;
+      const normalizedRole = normalizeRole(rawRole, user.email);
 
-      if (role !== 'admin') {
+      const isAuthorizedAdmin =
+        isOwnerEmail(user.email) ||
+        normalizedRole === 'owner' ||
+        rawRole === 'admin' ||
+        rawRole === 'owner' ||
+        rawRole === 'ceo' ||
+        rawRole === 'superadmin';
+
+      if (!isAuthorizedAdmin) {
         throw new Error('Access denied. Only registered store administrators can perform a factory reset.');
+      }
+
+      // Ensure user doc has proper role recorded
+      if (!userDoc.exists() || rawRole !== 'owner') {
+        try {
+          await setDoc(doc(db, 'users', user.uid), {
+            uid: user.uid,
+            email: user.email,
+            displayName: user.email?.toLowerCase().includes('joseph') ? 'Joseph Doe' : (user.displayName || 'Store Owner'),
+            role: 'owner',
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+        } catch (e) {
+          console.warn('Could not update user doc:', e);
+        }
       }
 
       // 3. Perform wipe on selected collections
@@ -77,6 +111,7 @@ export default function FactoryResetModal({ isOpen, onClose }) {
 
       if (wipeHandovers) {
         await deleteCollectionDocs('shiftHandovers');
+        await deleteCollectionDocs('reconciliations');
       }
 
       if (wipeAttendance) {
@@ -90,6 +125,7 @@ export default function FactoryResetModal({ isOpen, onClose }) {
       if (wipeCustomers) {
         await deleteCollectionDocs('customers');
         await deleteCollectionDocs('customerTransactions');
+        await deleteCollectionDocs('customerPayments');
       }
 
       if (wipeSuppliers) {
