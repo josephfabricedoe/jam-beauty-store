@@ -11,15 +11,15 @@ import {
 } from 'lucide-react';
 
 export const CATEGORIES = [
-  { id: 'All', label: 'ALL' },
-  { id: 'Bestsellers', label: '🔥 BESTSELLERS' },
-  { id: 'Perfume', label: 'PERFUME' },
-  { id: 'Skincare', label: 'SKINCARE' },
-  { id: 'Body Lotion', label: 'BODY LOTION' },
-  { id: 'Body Care', label: 'BODY CARE' },
-  { id: 'Hair', label: 'HAIR' },
-  { id: 'Wholesale Sets', label: 'WHOLESALE' },
-  { id: 'Other Products', label: 'OTHER' },
+  { id: 'All', label: 'All' },
+  { id: 'Bestsellers', label: '🔥 Bestsellers' },
+  { id: 'Perfume', label: 'Perfume' },
+  { id: 'Skincare', label: 'Skincare' },
+  { id: 'Body Lotion', label: 'Body Lotion' },
+  { id: 'Body Care', label: 'Body Care' },
+  { id: 'Hair', label: 'Hair' },
+  { id: 'Wholesale Sets', label: 'Wholesale Sets' },
+  { id: 'Other Products', label: 'Other Products' },
 ];
 
 export function getProductPrimaryCategory(product) {
@@ -513,7 +513,15 @@ export default function CustomerCatalog({ onGoToLogin }) {
 
   const scrollToCatalog = () => {
     const el = document.getElementById('catalog-grid');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    if (el) {
+      const headerOffset = 110;
+      const elementPosition = el.getBoundingClientRect().top;
+      const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: 'smooth'
+      });
+    }
   };
 
   return (
@@ -602,69 +610,32 @@ export default function CustomerCatalog({ onGoToLogin }) {
         </div>
 
         {/* 2. CATEGORY NAVIGATION SUBHEADER */}
-        <div className="border-t border-[#f2ece4] bg-white shadow-xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 overflow-x-auto no-scrollbar scrollbar-none py-2.5 sm:py-3 flex items-center justify-start md:justify-center gap-5 sm:gap-8">
-            {CATEGORIES.map(cat => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setActiveCategory(cat.id);
-                  setActiveSubCategory('All');
-                  scrollToCatalog();
-                }}
-                className={`text-[12px] sm:text-[11px] font-semibold tracking-[0.14em] sm:tracking-[0.18em] transition-all whitespace-nowrap pb-1 border-b-2 flex-shrink-0 ${
-                  activeCategory === cat.id
-                    ? 'border-[#45150b] text-[#45150b] font-bold'
-                    : 'border-transparent text-stone-500 hover:text-stone-900'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Sub-categories bar for Other Products (Dynamically populated from uploaded spreadsheet categories) */}
-          {activeCategory === 'Other Products' && otherSubCategories.length > 0 && (
-            <div className="bg-[#fcfaf7] border-t border-[#ede6dc] py-2.5 px-4 sm:px-8 shadow-inner">
-              <div className="max-w-7xl mx-auto flex items-center justify-start gap-2 overflow-x-auto no-scrollbar scrollbar-none">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 mr-1 flex-shrink-0 flex items-center gap-1">
-                  <span>Type:</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSubCategory('All');
-                    scrollToCatalog();
-                  }}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-all ${
-                    activeSubCategory === 'All'
-                      ? 'bg-[#45150b] text-white shadow-sm ring-2 ring-[#45150b]/20'
-                      : 'bg-white text-stone-700 border border-stone-300 hover:border-[#df9487] hover:text-[#45150b]'
-                  }`}
-                >
-                  All ({products.filter(p => getProductPrimaryCategory(p) === 'Other Products').length})
-                </button>
-                {otherSubCategories.map(sub => (
+        <div className="border-t border-[#f2ece4] bg-white/95 backdrop-blur-md shadow-xs">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
+            <div className="overflow-x-auto no-scrollbar scrollbar-none py-2 sm:py-2.5 flex items-center justify-start md:justify-center gap-2 sm:gap-2.5">
+              {CATEGORIES.map(cat => {
+                const isActive = activeCategory === cat.id;
+                return (
                   <button
-                    key={sub.name}
+                    key={cat.id}
                     type="button"
                     onClick={() => {
-                      setActiveSubCategory(sub.name);
+                      setActiveCategory(cat.id);
+                      setActiveSubCategory('All');
                       scrollToCatalog();
                     }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-all ${
-                      activeSubCategory.toLowerCase() === sub.name.toLowerCase()
-                        ? 'bg-[#45150b] text-white shadow-sm ring-2 ring-[#45150b]/20'
-                        : 'bg-white text-stone-700 border border-stone-300 hover:border-[#df9487] hover:text-[#45150b]'
+                    className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-all ${
+                      isActive
+                        ? 'bg-[#45150b] text-white shadow-sm ring-2 ring-[#45150b]/20 font-bold'
+                        : 'bg-stone-50/90 hover:bg-stone-100 text-stone-600 hover:text-stone-900 border border-stone-200/80'
                     }`}
                   >
-                    {sub.name} ({sub.count})
+                    {cat.label}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
-          )}
+          </div>
         </div>
       </header>
 
@@ -1055,24 +1026,24 @@ export default function CustomerCatalog({ onGoToLogin }) {
 
         {/* Dynamic subcategory pills directly above grid when viewing Other Products */}
         {activeCategory === 'Other Products' && otherSubCategories.length > 0 && (
-          <div className="bg-white border border-[#ede6dc] rounded-2xl p-4 shadow-sm mb-6">
-            <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="bg-white border border-[#ede6dc] rounded-2xl p-3.5 sm:p-4 shadow-sm mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <span className="text-xs font-bold uppercase tracking-wider text-[#45150b] flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-[#df9487]" />
-                <span>Filter Other Products By Category:</span>
+                <span>Filter By Product Type:</span>
               </span>
               <span className="text-xs text-stone-500 font-medium">
                 {activeSubCategory === 'All' ? 'Showing All Types' : `Active: ${activeSubCategory}`}
               </span>
             </div>
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none pb-1">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none pb-2 pt-0.5 touch-pan-x">
               <button
                 type="button"
                 onClick={() => setActiveSubCategory('All')}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-all ${
                   activeSubCategory === 'All'
-                    ? 'bg-[#45150b] text-white shadow-sm ring-2 ring-[#45150b]/20'
-                    : 'bg-stone-50 text-stone-700 border border-stone-300 hover:border-[#df9487] hover:text-[#45150b]'
+                    ? 'bg-[#45150b] text-white shadow-sm ring-2 ring-[#45150b]/20 font-bold'
+                    : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 hover:border-[#df9487] hover:text-[#45150b]'
                 }`}
               >
                 All ({products.filter(p => getProductPrimaryCategory(p) === 'Other Products').length})
@@ -1084,8 +1055,8 @@ export default function CustomerCatalog({ onGoToLogin }) {
                   onClick={() => setActiveSubCategory(sub.name)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-all ${
                     activeSubCategory.toLowerCase() === sub.name.toLowerCase()
-                      ? 'bg-[#45150b] text-white shadow-sm ring-2 ring-[#45150b]/20'
-                      : 'bg-stone-50 text-stone-700 border border-stone-300 hover:border-[#df9487] hover:text-[#45150b]'
+                      ? 'bg-[#45150b] text-white shadow-sm ring-2 ring-[#45150b]/20 font-bold'
+                      : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 hover:border-[#df9487] hover:text-[#45150b]'
                   }`}
                 >
                   {sub.name} ({sub.count})
