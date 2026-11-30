@@ -24,7 +24,6 @@ export default function FactoryResetModal({ isOpen, onClose }) {
   const [wipeSales, setWipeSales] = useState(true);
   const [wipeExpenses, setWipeExpenses] = useState(true);
   const [wipeHandovers, setWipeHandovers] = useState(true);
-  const [wipeAttendance, setWipeAttendance] = useState(true);
   const [wipeDeliveries, setWipeDeliveries] = useState(true);
   const [wipeCustomers, setWipeCustomers] = useState(true);
   const [wipeSuppliers, setWipeSuppliers] = useState(true);
@@ -114,9 +113,7 @@ export default function FactoryResetModal({ isOpen, onClose }) {
         await deleteCollectionDocs('reconciliations');
       }
 
-      if (wipeAttendance) {
-        await deleteCollectionDocs('attendance');
-      }
+      await deleteCollectionDocs('attendance');
 
       if (wipeDeliveries) {
         await deleteCollectionDocs('deliveries');
@@ -257,16 +254,6 @@ export default function FactoryResetModal({ isOpen, onClose }) {
                   className="rounded border-slate-600 text-red-500 focus:ring-red-500"
                 />
                 <span>Customers & VIP Accounts</span>
-              </label>
-
-              <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={wipeAttendance}
-                  onChange={e => setWipeAttendance(e.target.checked)}
-                  className="rounded border-slate-600 text-red-500 focus:ring-red-500"
-                />
-                <span>Staff Attendance Records</span>
               </label>
 
               <label className="flex items-center gap-2 text-slate-300 cursor-pointer">

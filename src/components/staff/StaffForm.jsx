@@ -247,7 +247,7 @@ export default function StaffForm({ isOpen, onClose, editStaff = null }) {
 
         <div className="text-[11px] text-slate-300 bg-slate-800/80 border border-slate-700 rounded-xl p-3 space-y-1">
           <p className="font-bold text-[#efaa9b]">Confidentiality Clearance Guide:</p>
-          <p>• <strong>Level 1 (Delivery):</strong> Only sees Delivery logistics board and Attendance clock-in.</p>
+          <p>• <strong>Level 1 (Delivery):</strong> Only sees Delivery logistics board.</p>
           <p>• <strong>Level 2 (Cashier):</strong> Delivery + POS register + Customer VIP phone lookups.</p>
           <p>• <strong>Level 3 (Manager):</strong> Finance reports, Stock management, WhatsApp. Restock/Suppliers & Settings are blocked.</p>
           <p>• <strong>Level 4 (Owner / CEO):</strong> Unrestricted master authority (Malydia Jasay & Joseph Doe).</p>

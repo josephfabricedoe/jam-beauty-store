@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { collection, getDocs, query, where, addDoc, serverTimestamp, orderBy } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../hooks/useAuth';
 import { useApp } from '../../contexts/AppContext';
@@ -91,52 +91,13 @@ export default function TerminalPinModal({ isOpen, onClose }) {
         return;
       }
 
-      // Check attendance today & auto clock-in
-      const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-
-      let clockedInNotice = '';
-      try {
-        const attQuery = query(
-          collection(db, 'attendance'),
-          where('staffId', '==', staff.id),
-          where('timestamp', '>=', todayStart),
-          orderBy('timestamp', 'desc')
-        );
-        const attSnap = await getDocs(attQuery);
-        const latestPunch = attSnap.docs[0]?.data();
-
-        // If no punch today, or last punch was clockOut: auto-punch clockIn!
-        if (!latestPunch || latestPunch.action === 'clockOut') {
-          await addDoc(collection(db, 'attendance'), {
-            staffId: staff.id,
-            staffName: staff.displayName || staff.email,
-            role: staff.role || 'cashier',
-            action: 'clockIn',
-            timestamp: serverTimestamp(),
-            date: todayStr,
-            time: timeStr,
-            hourlyRate: Number(staff.hourlyRate) || 0,
-            shiftSchedule: staff.shiftSchedule || 'Full Day',
-            deviceType: 'terminal-pin-kiosk',
-            autoClockedIn: true,
-          });
-          clockedInNotice = `Clocked in at ${timeStr}`;
-        } else {
-          clockedInNotice = `Already on shift (last punch: ${latestPunch.time || timeStr})`;
-        }
-      } catch (attErr) {
-        console.warn('Auto attendance notice:', attErr);
-        clockedInNotice = `Shift Active (${timeStr})`;
-      }
 
       // Show warm welcome card with role
       setWelcomeData({
         name: staff.displayName || staff.email,
         role: staff.role || 'cashier',
-        clockNotice: clockedInNotice,
+        clockNotice: `Session started at ${timeStr}`,
       });
 
       // Unlock active session and route to allowed workspace

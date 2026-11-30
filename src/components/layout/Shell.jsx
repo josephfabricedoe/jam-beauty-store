@@ -11,7 +11,6 @@ import InventoryView from '../inventory/InventoryView';
 import SuppliersView from '../suppliers/SuppliersView';
 import MarketingView from '../marketing/MarketingView';
 import FinanceView from '../finance/FinanceView';
-import AttendanceView from '../attendance/AttendanceView';
 import DeliveryBoard from '../delivery/DeliveryBoard';
 import StaffView from '../staff/StaffView';
 import SettingsView from '../settings/SettingsView';
@@ -30,7 +29,6 @@ import {
   MessageCircle, 
   BarChart3, 
   HeartHandshake, 
-  Users, 
   Truck, 
   UserCog, 
   Settings,
@@ -45,7 +43,6 @@ const MODULE_VIEWS = {
   marketing:  MarketingView,
   finance:    FinanceView,
   customers:  CustomerAccountsView,
-  attendance: AttendanceView,
   delivery:   DeliveryBoard,
   staff:      StaffView,
   settings:   SettingsView,
@@ -58,7 +55,6 @@ const MODULE_LABELS = {
   marketing:  'WhatsApp Marketing',
   finance:    'Finance & Reports',
   customers:  'Customers & VIP Accounts',
-  attendance: 'Staff Attendance',
   delivery:   'Delivery Logistics',
   staff:      'Staff Management',
   settings:   'Store Settings',
@@ -67,7 +63,6 @@ const MODULE_LABELS = {
 const ALL_MOBILE_MODULES = [
   { id: 'pos',        label: 'Point of Sale',          icon: ShoppingCart },
   { id: 'delivery',   label: 'Delivery Logistics',      icon: Truck },
-  { id: 'attendance', label: 'Staff Attendance',        icon: Users },
   { id: 'customers',  label: 'Customers & VIP',         icon: HeartHandshake },
   { id: 'inventory',  label: 'Inventory Stock',         icon: Package },
   { id: 'finance',    label: 'Finance & Reports',       icon: BarChart3 },

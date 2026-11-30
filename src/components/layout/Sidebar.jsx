@@ -27,7 +27,6 @@ const NAV_ITEMS = [
   { id: 'finance',    label: 'Finance & Reports',       icon: BarChart3 },
   { id: 'customers',  label: 'Customers & VIP Accounts', icon: HeartHandshake },
   { id: 'delivery',   label: 'Delivery Logistics',      icon: Truck },
-  { id: 'attendance', label: 'Attendance',              icon: Users },
   { id: 'staff',      label: 'Staff Management',        icon: UserCog }, // OWNER/CEO ONLY
 ];
 

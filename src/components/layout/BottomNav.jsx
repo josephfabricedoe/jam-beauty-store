@@ -17,7 +17,6 @@ import { canAccessModule, normalizeRole } from '../../utils/rbac';
 const ALL_NAV_ITEMS = [
   { id: 'pos',        label: 'POS',       icon: ShoppingCart },
   { id: 'delivery',   label: 'Delivery',  icon: Truck },
-  { id: 'attendance', label: 'Clock-In',  icon: Users },
   { id: 'customers',  label: 'VIP Accts', icon: HeartHandshake },
   { id: 'inventory',  label: 'Stock',     icon: Package },
   { id: 'finance',    label: 'Finance',   icon: BarChart3 },

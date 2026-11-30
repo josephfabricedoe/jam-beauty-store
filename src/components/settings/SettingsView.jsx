@@ -117,7 +117,7 @@ export default function SettingsView() {
                   <h3>Danger Zone: Factory Reset App Data</h3>
                 </div>
                 <p className="text-xs text-slate-300 max-w-xl leading-relaxed">
-                  Reset your store platform to factory state by wiping transaction logs, sales history, customer debt ledgers, shift handovers, and attendance.
+                  Reset your store platform to factory state by wiping transaction logs, sales history, customer debt ledgers, and shift handovers.
                 </p>
                 <p className="text-xs text-amber-300 font-semibold pt-1">
                   🔒 Strictly protected: Requires Administrator Email and Password authentication to execute.
@@ -145,7 +145,7 @@ export default function SettingsView() {
               </div>
               <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                 <p className="font-semibold text-slate-300">Operational Logs</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">Clears shift Z-reports, attendance & dispatches</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Clears shift Z-reports & delivery dispatches</p>
               </div>
             </div>
           </div>

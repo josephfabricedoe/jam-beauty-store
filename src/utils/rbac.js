@@ -1,8 +1,8 @@
 /**
  * Role-Based Access Control (RBAC) System
  * Defines 4 confidentiality and authority tiers:
- * 1. Delivery Person ('delivery'): Delivery logistics & attendance clock-in only
- * 2. Cashier ('cashier' / 'staff'): Delivery + POS + Customers + attendance
+ * 1. Delivery Person ('delivery'): Delivery logistics only
+ * 2. Cashier ('cashier' / 'staff'): Delivery + POS + Customers
  * 3. Manager ('manager'): Finance reports, drawer approvals, inventory, marketing, customers; EXCLUDES Restock/Suppliers & Settings
  * 4. Owner / CEO ('owner' / 'admin'): Full unrestricted master access (Settings, Restock & Suppliers, Staff Finances)
  */
@@ -44,7 +44,7 @@ export const ROLE_DEFINITIONS = {
     label: 'Delivery Dispatch',
     badge: '🚚 Delivery',
     badgeColor: 'bg-amber-900/40 text-amber-300 border-amber-600/40',
-    description: 'Lowest Authority: Access to Delivery board & Attendance clock-in only.',
+    description: 'Lowest Authority: Access to Delivery logistics board.',
     tier: 1,
   },
   cashier: {
@@ -52,7 +52,7 @@ export const ROLE_DEFINITIONS = {
     label: 'Store Cashier',
     badge: '💳 Cashier',
     badgeColor: 'bg-emerald-900/40 text-emerald-300 border-emerald-600/40',
-    description: 'Operational Sales: Access to POS, Sales, Customers, Deliveries & Attendance.',
+    description: 'Operational Sales: Access to POS, Sales, Customers & Deliveries.',
     tier: 2,
   },
   manager: {
@@ -75,10 +75,10 @@ export const ROLE_DEFINITIONS = {
 
 // Modules allowed per normalized role
 export const ROLE_PERMISSIONS = {
-  delivery: ['delivery', 'attendance'],
-  cashier:  ['delivery', 'attendance', 'pos', 'customers'],
-  manager:  ['delivery', 'attendance', 'pos', 'customers', 'inventory', 'marketing', 'finance'],
-  owner:    ['delivery', 'attendance', 'pos', 'customers', 'inventory', 'marketing', 'finance', 'suppliers', 'staff', 'settings'],
+  delivery: ['delivery'],
+  cashier:  ['delivery', 'pos', 'customers'],
+  manager:  ['delivery', 'pos', 'customers', 'inventory', 'marketing', 'finance'],
+  owner:    ['delivery', 'pos', 'customers', 'inventory', 'marketing', 'finance', 'suppliers', 'staff', 'settings'],
 };
 
 export function canAccessModule(role, moduleId) {
