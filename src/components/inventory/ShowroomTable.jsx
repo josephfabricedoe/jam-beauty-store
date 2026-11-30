@@ -4,9 +4,10 @@ import { db } from '../../firebase/config';
 import { useCurrency } from '../../hooks/useCurrency';
 import ProductForm from './ProductForm';
 import BarcodeLabelModal from './BarcodeLabelModal';
+import RapidPhotoStudioModal from './RapidPhotoStudioModal';
 import {
   AlertTriangle, FlaskConical, Edit2, PlusCircle, Download,
-  Search, ChevronDown, ChevronRight, Image as ImageIcon, Package, Filter, X, Tag, Boxes, RotateCcw
+  Search, ChevronDown, ChevronRight, Image as ImageIcon, Package, Filter, X, Tag, Boxes, RotateCcw, Camera
 } from 'lucide-react';
 import { downloadCSV } from '../../utils/exportCsv';
 
@@ -17,6 +18,7 @@ export default function ShowroomTable({ onRestockClick }) {
   const [loading, setLoading] = useState(true);
   const [editProduct, setEditProduct] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [photoStudioOpen, setPhotoStudioOpen] = useState(false);
   const [barcodeModalOpen, setBarcodeModalOpen] = useState(false);
   const [barcodeTargetProduct, setBarcodeTargetProduct] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -201,10 +203,20 @@ export default function ShowroomTable({ onRestockClick }) {
 
           <button
             type="button"
-            onClick={() => setAddOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#efaa9b] hover:bg-[#e89887] text-[#45150b] rounded-xl text-xs font-bold transition-colors shadow-sm"
+            onClick={() => setPhotoStudioOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-[#df9487] to-[#efaa9b] hover:from-[#d58476] hover:to-[#e89887] text-[#45150b] rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95"
+            title="Rapid Product Photo Studio (Scan & Snap or Batch Upload)"
           >
-            <PlusCircle className="w-3.5 h-3.5" />
+            <Camera className="w-3.5 h-3.5" />
+            <span>Photo Studio</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-bold transition-colors shadow-sm border border-slate-600"
+          >
+            <PlusCircle className="w-3.5 h-3.5 text-[#efaa9b]" />
             <span>Add Product</span>
           </button>
         </div>
@@ -426,6 +438,10 @@ export default function ShowroomTable({ onRestockClick }) {
         onClose={() => setBarcodeModalOpen(false)}
         initialProduct={barcodeTargetProduct}
         allProducts={products}
+      />
+      <RapidPhotoStudioModal
+        isOpen={photoStudioOpen}
+        onClose={() => setPhotoStudioOpen(false)}
       />
     </div>
   );

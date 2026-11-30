@@ -5,9 +5,10 @@ import TransferModal from './TransferModal';
 import CSVImport from './CSVImport';
 import RestockOrderModal from '../suppliers/RestockOrderModal';
 import StockAuditModal from './StockAuditModal';
+import RapidPhotoStudioModal from './RapidPhotoStudioModal';
 import { useAuth } from '../../hooks/useAuth';
 import { isOwner, isManager } from '../../utils/rbac';
-import { Store, Warehouse, Upload, ClipboardCheck } from 'lucide-react';
+import { Store, Warehouse, Upload, ClipboardCheck, Camera } from 'lucide-react';
 
 const TABS = [
   { id: 'showroom', label: 'Showroom', icon: Store },
@@ -20,6 +21,7 @@ export default function InventoryView() {
   const [restockProduct, setRestockProduct] = useState(null);
   const [showImport, setShowImport] = useState(false);
   const [auditModalOpen, setAuditModalOpen] = useState(false);
+  const [photoStudioOpen, setPhotoStudioOpen] = useState(false);
   const { userProfile } = useAuth();
   const isOwnerUser = isOwner(userProfile?.role);
   const canImport = isOwnerUser || isManager(userProfile?.role);
@@ -41,7 +43,16 @@ export default function InventoryView() {
           ))}
         </div>
         {canImport && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setPhotoStudioOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[#df9487] to-[#efaa9b] hover:from-[#d58476] hover:to-[#e89887] text-[#45150b] rounded-xl text-sm font-bold shadow-sm shadow-[#efaa9b]/20 transition-all active:scale-95"
+              title="Open Rapid Product Photo Studio (Scan & Snap or Batch Upload)"
+            >
+              <Camera className="w-4 h-4" />
+              <span>Rapid Photo Studio</span>
+            </button>
             <button
               type="button"
               onClick={() => setAuditModalOpen(true)}
@@ -97,6 +108,12 @@ export default function InventoryView() {
       <StockAuditModal
         isOpen={auditModalOpen}
         onClose={() => setAuditModalOpen(false)}
+      />
+
+      {/* Rapid Product Photo Studio (Scan & Snap + Batch Matcher) */}
+      <RapidPhotoStudioModal
+        isOpen={photoStudioOpen}
+        onClose={() => setPhotoStudioOpen(false)}
       />
     </div>
   );
