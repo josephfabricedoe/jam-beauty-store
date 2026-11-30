@@ -85,6 +85,12 @@ export default function CustomerCatalog({ onGoToLogin }) {
   const [formError, setFormError] = useState('');
   const [orderSubmitted, setOrderSubmitted] = useState(false);
   const [showcaseProduct, setShowcaseProduct] = useState(null);
+  const [showcaseZoom, setShowcaseZoom] = useState(false);
+
+  const openProductShowcase = (product) => {
+    setShowcaseZoom(false);
+    setShowcaseProduct(product);
+  };
 
   // Close 3x Showcase Modal on Escape key
   useEffect(() => {
@@ -1085,11 +1091,11 @@ export default function CustomerCatalog({ onGoToLogin }) {
                   key={pId}
                   className="bg-white rounded-xl border border-[#eee7de] hover:border-[#df9487]/60 overflow-hidden flex flex-col justify-between transition-all hover:shadow-lg group"
                 >
-                  {/* Photo area with 3x Showcase Zoom */}
+                  {/* Photo area with 2x Expanded Showcase Zoom */}
                   <div
-                    onClick={() => setShowcaseProduct(product)}
+                    onClick={() => openProductShowcase(product)}
                     className="relative aspect-square bg-white overflow-hidden flex items-center justify-center cursor-zoom-in"
-                    title={`Click to view 3x enlarged showcase of ${product.name}`}
+                    title={`Click to view enlarged showcase of ${product.name}`}
                   >
                     {product.imageUrl ? (
                       <img
@@ -1136,7 +1142,11 @@ export default function CustomerCatalog({ onGoToLogin }) {
                   {/* Product Details */}
                   <div className="p-3.5 flex-1 flex flex-col justify-between">
                     <div>
-                      <h5 className="font-medium text-xs sm:text-sm text-stone-900 line-clamp-2 leading-snug group-hover:text-[#45150b] transition-colors">
+                      <h5 
+                        onClick={() => openProductShowcase(product)}
+                        className="font-medium text-xs sm:text-sm text-stone-900 line-clamp-2 leading-snug group-hover:text-[#45150b] transition-colors cursor-pointer"
+                        title={`Click to view enlarged showcase of ${product.name}`}
+                      >
                         {product.name}
                       </h5>
                       {product.barcode && (
@@ -1702,84 +1712,135 @@ export default function CustomerCatalog({ onGoToLogin }) {
         </div>
       )}
 
-      {/* 3X HIGH-QUALITY PRODUCT SHOWCASE LIGHTBOX MODAL */}
+      {/* 2X EXPANDED HIGH-DEFINITION PRODUCT SHOWCASE LIGHTBOX MODAL */}
       {showcaseProduct && (
         <div 
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 animate-fade-in"
           onClick={() => setShowcaseProduct(null)}
         >
           <div 
-            className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-stone-200 flex flex-col md:flex-row overflow-hidden relative"
+            className="bg-white rounded-3xl max-w-5xl w-full max-h-[94vh] sm:max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200 flex flex-col md:flex-row overflow-hidden relative"
             onClick={e => e.stopPropagation()}
           >
             {/* Close button */}
             <button
               type="button"
               onClick={() => setShowcaseProduct(null)}
-              className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-stone-700 shadow-md flex items-center justify-center transition-all hover:scale-105"
+              className="absolute top-3.5 right-3.5 z-30 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-stone-800 shadow-lg flex items-center justify-center transition-all hover:scale-110 border border-stone-200"
               title="Close preview (Esc)"
             >
               <X className="w-5 h-5" />
             </button>
 
-            {/* 3x Maximized Image Showcase Area */}
-            <div className="md:w-3/5 bg-gradient-to-b from-[#fbf9f6] to-[#f4eee6] p-6 sm:p-8 flex items-center justify-center relative min-h-[320px] sm:min-h-[420px]">
+            {/* 2x Maximized Image Showcase Area */}
+            <div className="md:w-3/5 lg:w-[60%] bg-gradient-to-b from-[#fbf9f6] to-[#f4eee6] p-6 sm:p-10 flex items-center justify-center relative min-h-[360px] sm:min-h-[480px] lg:min-h-[580px] overflow-hidden select-none">
+              
+              {/* Zoom 2x Toggle Button */}
+              <button
+                type="button"
+                onClick={() => setShowcaseZoom(prev => !prev)}
+                className="absolute top-4 left-4 z-20 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-stone-700 shadow-md text-xs font-semibold flex items-center gap-1.5 border border-stone-200/80 transition-all hover:scale-105"
+                title="Toggle 2x Zoom"
+              >
+                <ZoomIn className={`w-3.5 h-3.5 ${showcaseZoom ? 'text-[#df9487]' : 'text-stone-600'}`} />
+                <span>{showcaseZoom ? 'Reset Zoom' : 'Zoom 2x'}</span>
+              </button>
+
               {showcaseProduct.imageUrl ? (
-                <img
-                  src={showcaseProduct.imageUrl}
-                  alt={showcaseProduct.name}
-                  className="w-full h-full max-h-[420px] object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
-                />
+                <div 
+                  className={`w-full h-full flex items-center justify-center transition-transform duration-300 ${
+                    showcaseZoom ? 'scale-[1.75] cursor-zoom-out' : 'cursor-zoom-in hover:scale-105'
+                  }`}
+                  onClick={() => setShowcaseZoom(prev => !prev)}
+                  title={showcaseZoom ? 'Click to reset zoom' : 'Click to inspect 2x close-up'}
+                >
+                  <img
+                    src={showcaseProduct.imageUrl}
+                    alt={showcaseProduct.name}
+                    className="max-w-full max-h-[340px] sm:max-h-[460px] lg:max-h-[540px] w-auto h-auto object-contain drop-shadow-xl select-none"
+                  />
+                </div>
               ) : (
-                <div className="flex flex-col items-center justify-center text-stone-400">
-                  <ShoppingBag className="w-16 h-16 stroke-1 mb-2" />
-                  <span className="text-xs uppercase tracking-widest font-semibold">JAM Beauty Store</span>
+                <div className="flex flex-col items-center justify-center text-stone-400 py-16">
+                  <ShoppingBag className="w-20 h-20 stroke-1 mb-2 text-stone-300" />
+                  <span className="text-xs uppercase tracking-widest font-semibold text-stone-400">JAM Beauty Store</span>
                 </div>
               )}
-              <div className="absolute bottom-3 left-3 sm:left-4 text-[10px] text-stone-500 font-semibold bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-[#df9487]" />
-                <span>3x High-Definition Showcase</span>
+
+              {/* Bottom Showcase Indicator */}
+              <div className="absolute bottom-3.5 left-4 text-[11px] text-stone-600 font-semibold bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5 border border-stone-200/60">
+                <Sparkles className="w-3.5 h-3.5 text-[#df9487]" />
+                <span>2x Expanded High-Definition Showcase</span>
               </div>
             </div>
 
             {/* Product Details & Actions */}
-            <div className="md:w-2/5 p-6 flex flex-col justify-between bg-white">
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#efaa9b]/20 text-[#8c655d] uppercase tracking-wider">
+            <div className="md:w-2/5 lg:w-[40%] p-6 sm:p-8 flex flex-col justify-between bg-white overflow-y-auto">
+              <div className="space-y-4">
+                
+                {/* Badges */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#efaa9b]/20 text-[#8c655d] uppercase tracking-wider">
                     {showcaseProduct.category || 'Beauty'}
                   </span>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
                     (showcaseProduct.showroomQty || 0) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'
                   }`}>
                     {(showcaseProduct.showroomQty || 0) > 0 ? 'In Stock' : 'Order on Req'}
                   </span>
                 </div>
 
-                <h3 className="font-serif text-lg sm:text-xl font-bold text-[#3b1912] leading-snug mb-1">
-                  {showcaseProduct.name}
-                </h3>
+                {/* Title & SKU */}
+                <div>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#3b1912] leading-tight">
+                    {showcaseProduct.name}
+                  </h3>
 
-                {showcaseProduct.barcode && (
-                  <p className="text-xs text-stone-400 font-mono mb-4">
-                    Code: {showcaseProduct.barcode}
-                  </p>
-                )}
+                  {showcaseProduct.barcode && (
+                    <p className="text-xs text-stone-400 font-mono mt-1.5 flex items-center gap-1">
+                      <span>Code:</span>
+                      <strong className="text-stone-600">{showcaseProduct.barcode}</strong>
+                    </p>
+                  )}
+                </div>
 
-                <div className="p-3.5 bg-[#faf8f5] rounded-2xl border border-[#f0ebe4] mb-5">
-                  <span className="text-[10px] uppercase tracking-wider text-stone-400 font-bold block mb-0.5">Price</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-bold text-[#3b1912]">
+                {/* Dual Price Box */}
+                <div className="p-4 sm:p-5 bg-[#faf8f5] rounded-2xl border border-[#f0ebe4]">
+                  <span className="text-[11px] uppercase tracking-wider text-stone-500 font-bold block mb-1">
+                    Price (USD & Liberian Dollars)
+                  </span>
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-3xl sm:text-4xl font-extrabold text-[#3b1912]">
                       ${Number(showcaseProduct.retailPrice || 0).toFixed(2)}
                     </span>
-                    <span className="text-xs font-semibold text-stone-500">
+                    <span className="text-sm sm:text-base font-bold text-stone-600">
                       (L${(Number(showcaseProduct.retailPrice || 0) * (exchangeRate || 197)).toLocaleString(undefined, { maximumFractionDigits: 0 })})
                     </span>
                   </div>
+                  <span className="text-[10px] text-stone-400 font-medium mt-1 block">
+                    Calculated at live store rate: 1 USD = {exchangeRate || 197} LRD
+                  </span>
+                </div>
+
+                {/* Store Guarantee Checklist */}
+                <div className="space-y-1.5 text-xs text-stone-600 pt-1">
+                  <p className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    <span>100% Authentic Guaranteed Product</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-[#df9487] flex-shrink-0" />
+                    <span>Same-day Monrovia rider delivery available</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                    <span>In-store pickup at SKD Boulevard Junction</span>
+                  </p>
                 </div>
               </div>
 
-              <div className="space-y-2.5 pt-4 border-t border-stone-100">
+              {/* Action Buttons */}
+              <div className="space-y-3 pt-6 mt-6 border-t border-stone-100">
                 <button
                   type="button"
                   onClick={() => {
@@ -1787,7 +1848,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
                     setIsBagOpen(true);
                     setShowcaseProduct(null);
                   }}
-                  className="w-full py-3 px-4 bg-[#df9487] hover:bg-[#d48476] active:scale-98 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2"
+                  className="w-full py-3.5 px-5 bg-[#df9487] hover:bg-[#d48476] active:scale-98 text-white rounded-xl text-sm font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>Add to Shopping Bag</span>
@@ -1797,7 +1858,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
                   href={`https://wa.me/${cleanWhatsAppPhone(businessWhatsApp)}?text=${encodeURIComponent(`Hi JAM Beauty Store! I'm interested in: ${showcaseProduct.name} (Code: ${showcaseProduct.barcode || ''}) priced at $${showcaseProduct.retailPrice}. Is it in stock?`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-2.5 px-4 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3 px-5 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4 text-[#25D366]" />
                   <span>Inquire on WhatsApp</span>
