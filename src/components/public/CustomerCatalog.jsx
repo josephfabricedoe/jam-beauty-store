@@ -22,15 +22,125 @@ export const CATEGORIES = [
   { id: 'Other Products', label: 'Other Products' },
 ];
 
-export function getProductPrimaryCategory(product) {
-  const cat = (product.category || product.type || '').trim().toLowerCase();
-  if (cat.includes('perfume') || cat.includes('fragrance') || cat.includes('cologne') || cat.includes('body spray') || cat.includes('roll-on') || cat.includes('mist')) return 'Perfume';
+export function getProductPrimaryCategory(product, customConfig = null) {
+  const pId = product.id || product.barcode;
+  // 1. Direct product override from Settings
+  if (customConfig?.productOverrides?.[pId]?.category) {
+    return customConfig.productOverrides[pId].category;
+  }
+  // 2. Direct product field set on doc
+  if (product.primaryCategory) {
+    return product.primaryCategory;
+  }
+  // 3. Raw category mapping from Settings
+  const rawCat = (product.category || product.type || '').trim();
+  if (customConfig?.rawTypeMappings?.[rawCat]?.category) {
+    return customConfig.rawTypeMappings[rawCat].category;
+  }
+
+  const cat = rawCat.toLowerCase();
+  // Default recognition: amazon, genie lasgidi, story of love, air freshner are grouped under Perfume
+  if (
+    cat.includes('perfume') || 
+    cat.includes('fragrance') || 
+    cat.includes('cologne') || 
+    cat.includes('body spray') || 
+    cat.includes('roll-on') || 
+    cat.includes('mist') ||
+    cat.includes('amazon') ||
+    cat.includes('genie') ||
+    cat.includes('lasgidi') ||
+    cat.includes('story of love') ||
+    cat.includes('air freshner') ||
+    cat.includes('air freshener')
+  ) {
+    return 'Perfume';
+  }
   if (cat.includes('serum') || cat.includes('face') || cat.includes('sunscreen') || cat.includes('toner') || cat.includes('treatment')) return 'Skincare';
   if (cat.includes('body lotion') || (cat.includes('lotion') && !cat.includes('oil'))) return 'Body Lotion';
   if (cat.includes('body oil') || cat.includes('oil') || cat.includes('body wash') || cat.includes('soap') || cat.includes('scrub')) return 'Body Care';
   if (cat.includes('hair')) return 'Hair';
   if (cat.includes('package set') || cat.includes('maria bel') || cat.includes('set') || cat.includes('wholesale')) return 'Wholesale Sets';
   return 'Other Products';
+}
+
+export function getProductSubCategory(product, primaryCategory = null, customConfig = null) {
+  const pId = product.id || product.barcode;
+  // 1. Direct product override from Settings
+  if (customConfig?.productOverrides?.[pId]?.subTab) {
+    return customConfig.productOverrides[pId].subTab;
+  }
+  // 2. Direct product subCategory property on doc
+  if (product.subCategory && product.subCategory !== 'All') {
+    return product.subCategory;
+  }
+  // 3. Raw category mapping from Settings
+  const rawCat = (product.category || product.type || '').trim();
+  if (customConfig?.rawTypeMappings?.[rawCat]?.subTab) {
+    return customConfig.rawTypeMappings[rawCat].subTab;
+  }
+
+  const primaryCat = primaryCategory || getProductPrimaryCategory(product, customConfig);
+  const cat = rawCat.toLowerCase();
+  const name = (product.name || '').toLowerCase();
+
+  // If Perfume
+  if (primaryCat === 'Perfume') {
+    if (cat.includes('amazon') || name.includes('amazon')) return 'Amazon';
+    if (cat.includes('genie') || cat.includes('lasgidi') || name.includes('genie lasgidi')) return 'Genie Lasgidi';
+    if (cat.includes('story of love') || name.includes('story of love')) return 'Story Of Love';
+    if (cat.includes('roll-on') || name.includes('roll-on') || name.includes('roll on')) return 'Roll-on';
+    if (cat.includes('body spray') || name.includes('body spray') || cat.includes('mist')) return 'Body Spray';
+    if (cat.includes('air freshner') || cat.includes('air freshener')) return 'Air Freshener';
+    if (rawCat && rawCat !== 'Perfume' && rawCat !== 'Fragrance') return rawCat;
+    return 'Eau De Parfum';
+  }
+
+  // If Skincare
+  if (primaryCat === 'Skincare') {
+    if (cat.includes('serum') || name.includes('serum')) return 'Serum';
+    if (cat.includes('face wash') || name.includes('face wash')) return 'Face Wash';
+    if (cat.includes('face cream') || name.includes('face cream')) return 'Face Cream';
+    if (cat.includes('toner') || name.includes('toner')) return 'Toner';
+    if (cat.includes('treatment') || name.includes('treatment')) return 'Treatment';
+    if (cat.includes('sunscreen') || name.includes('sunscreen')) return 'Sunscreen';
+    if (rawCat && rawCat !== 'Skincare') return rawCat;
+    return 'Face Care';
+  }
+
+  // If Body Care
+  if (primaryCat === 'Body Care') {
+    if (cat.includes('soap') || name.includes('soap')) return 'Soap';
+    if (cat.includes('body wash') || name.includes('body wash') || cat.includes('shower gel')) return 'Body Wash';
+    if (cat.includes('body oil') || name.includes('body oil')) return 'Body Oil';
+    if (cat.includes('scrub') || name.includes('scrub')) return 'Scrub';
+    if (rawCat && rawCat !== 'Body Care') return rawCat;
+    return 'Body Wash & Soap';
+  }
+
+  // If Wholesale Sets
+  if (primaryCat === 'Wholesale Sets') {
+    if (cat.includes('package set 50') || name.includes('50')) return 'Package Set 50';
+    if (cat.includes('package set 12') || name.includes('12')) return 'Package Set 12';
+    if (cat.includes('package set 24') || name.includes('24')) return 'Package Set 24';
+    if (rawCat && rawCat !== 'Wholesale Sets') return rawCat;
+    return 'Package Sets';
+  }
+
+  // If Hair
+  if (primaryCat === 'Hair') {
+    if (cat.includes('shampoo') || name.includes('shampoo')) return 'Shampoo';
+    if (cat.includes('conditioner') || name.includes('conditioner')) return 'Conditioner';
+    if (cat.includes('treatment') || name.includes('treatment')) return 'Treatment';
+    if (rawCat && rawCat !== 'Hair') return rawCat;
+    return 'Hair Care';
+  }
+
+  // Fallback to raw category or 'General'
+  if (!rawCat || rawCat.toLowerCase() === 'other' || rawCat.toLowerCase() === 'other products') {
+    return 'General';
+  }
+  return rawCat.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
 }
 
 function cleanWhatsAppPhone(phone) {
@@ -252,6 +362,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
   const activeFiltersCount = (inStockOnly ? 1 : 0) +
     (priceBracket !== 'all' ? 1 : 0) +
     (selectedRawCategory !== 'All' ? 1 : 0) +
+    (activeSubCategory !== 'All' ? 1 : 0) +
     (sortBy !== 'featured' ? 1 : 0);
 
   const clearAllFilters = () => {
@@ -264,24 +375,43 @@ export default function CustomerCatalog({ onGoToLogin }) {
     setSearchTerm('');
   };
 
-  // Dynamically extract all distinct types/categories for products grouped under "Other Products"
-  const otherSubCategories = React.useMemo(() => {
+  const categoryConfig = storeSettings?.categoryConfig || {};
+
+  // Dynamically extract all distinct sub-tabs for the currently selected activeCategory
+  const currentCategorySubTabs = React.useMemo(() => {
+    if (activeCategory === 'All' || activeCategory === 'Bestsellers') return [];
+
     const map = new Map();
-    products.forEach(p => {
-      if (getProductPrimaryCategory(p) === 'Other Products') {
-        let sub = (p.category || p.type || '').trim();
-        if (!sub || sub.toLowerCase() === 'other' || sub.toLowerCase() === 'other products') {
-          sub = 'General';
-        } else {
-          sub = sub.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-        }
-        map.set(sub, (map.get(sub) || 0) + 1);
+    // Pre-populate any custom sub-tabs configured for this category in settings
+    const configuredTabs = categoryConfig.customSubTabs?.[activeCategory] || [];
+    configuredTabs.forEach(tab => {
+      if (tab && tab !== 'All') {
+        map.set(tab, 0);
       }
     });
+
+    // Count products belonging to this category
+    products.forEach(p => {
+      const primaryCat = getProductPrimaryCategory(p, categoryConfig);
+      if (primaryCat === activeCategory) {
+        const sub = getProductSubCategory(p, primaryCat, categoryConfig);
+        if (sub && sub !== 'All') {
+          map.set(sub, (map.get(sub) || 0) + 1);
+        }
+      }
+    });
+
     return Array.from(map.entries())
       .map(([name, count]) => ({ name, count }))
+      .filter(item => item.count > 0 || configuredTabs.includes(item.name))
       .sort((a, b) => b.count - a.count);
-  }, [products]);
+  }, [products, activeCategory, categoryConfig]);
+
+  // Total products in currently active category
+  const activeCategoryTotalCount = React.useMemo(() => {
+    if (activeCategory === 'All') return products.length;
+    return products.filter(p => getProductPrimaryCategory(p, categoryConfig) === activeCategory).length;
+  }, [products, activeCategory, categoryConfig]);
 
   // Compute top 20 bestsellers by sales frequency & quantity
   const { top20BestsellerIds, top20BestsellerSet } = React.useMemo(() => {
@@ -350,18 +480,11 @@ export default function CustomerCatalog({ onGoToLogin }) {
         const isBestseller = top20BestsellerSet.has(pId) || top20BestsellerSet.has(p.id) || top20BestsellerSet.has(p.barcode);
         if (!isBestseller) return false;
       } else if (activeCategory !== 'All' && (!selectedRawCategory || selectedRawCategory === 'All')) {
-        const primaryCat = getProductPrimaryCategory(p);
-        if (activeCategory === 'Other Products') {
-          if (primaryCat !== 'Other Products') return false;
-          if (activeSubCategory !== 'All') {
-            let pSub = (p.category || p.type || '').trim();
-            if (!pSub || pSub.toLowerCase() === 'other' || pSub.toLowerCase() === 'other products') {
-              pSub = 'General';
-            }
-            if (pSub.toLowerCase() !== activeSubCategory.toLowerCase()) return false;
-          }
-        } else {
-          if (primaryCat !== activeCategory) return false;
+        const primaryCat = getProductPrimaryCategory(p, categoryConfig);
+        if (primaryCat !== activeCategory) return false;
+        if (activeSubCategory !== 'All') {
+          const sub = getProductSubCategory(p, primaryCat, categoryConfig);
+          if (sub.toLowerCase() !== activeSubCategory.toLowerCase()) return false;
         }
       }
 
@@ -393,7 +516,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
           return 0;
       }
     });
-  }, [products, searchTerm, inStockOnly, priceBracket, selectedRawCategory, activeCategory, activeSubCategory, sortBy]);
+  }, [products, searchTerm, inStockOnly, priceBracket, selectedRawCategory, activeCategory, activeSubCategory, sortBy, categoryConfig]);
 
   // Handle final WhatsApp Checkout
   const handleCompleteWhatsAppOrder = async (e) => {
@@ -822,7 +945,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-4">
           {[
             { id: 'Perfume', title: 'Perfume', subtitle: 'Luxury Fragrance & Sprays' },
             { id: 'Skincare', title: 'Skincare', subtitle: 'Serums, Creams & Wash' },
@@ -830,6 +953,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
             { id: 'Body Care', title: 'Body Care', subtitle: 'Oils, Washes & Soaps' },
             { id: 'Hair', title: 'Hair Care', subtitle: 'Bundles & Treatments' },
             { id: 'Wholesale Sets', title: 'Wholesale Sets', subtitle: 'Package Packs & Bundles' },
+            { id: 'Other Products', title: 'Other Products', subtitle: 'Explore All Categories' },
           ].map(cat => (
             <button
               key={cat.id}
@@ -871,9 +995,9 @@ export default function CustomerCatalog({ onGoToLogin }) {
                 ? selectedRawCategory
                 : activeCategory === 'All'
                   ? 'All Beauty Essentials'
-                  : activeCategory === 'Other Products'
-                    ? (activeSubCategory === 'All' ? 'Other Products' : `Other Products · ${activeSubCategory}`)
-                    : activeCategory}
+                  : activeSubCategory === 'All'
+                    ? activeCategory
+                    : `${activeCategory} · ${activeSubCategory}`}
             </h4>
             <p className="text-xs text-stone-500 mt-0.5">
               Showing <span className="font-semibold text-stone-800">{filtered.length}</span> product{filtered.length !== 1 ? 's' : ''} · Exchange Rate: 1 USD = {exchangeRate} LRD
@@ -1012,6 +1136,13 @@ export default function CustomerCatalog({ onGoToLogin }) {
                 </span>
               )}
 
+              {activeSubCategory !== 'All' && (
+                <span className="inline-flex items-center gap-1 bg-[#45150b] text-white px-2.5 py-0.5 rounded-full text-[11px] font-medium">
+                  Type: {activeSubCategory}
+                  <button onClick={() => setActiveSubCategory('All')}><X className="w-3 h-3 hover:text-[#efaa9b]" /></button>
+                </span>
+              )}
+
               {sortBy !== 'featured' && (
                 <span className="inline-flex items-center gap-1 bg-stone-200 text-stone-700 px-2.5 py-0.5 rounded-full text-[11px] font-medium">
                   Sort: {sortBy === 'price-asc' ? 'Low to High' : sortBy === 'price-desc' ? 'High to Low' : sortBy === 'name-asc' ? 'A to Z' : 'In Stock'}
@@ -1030,16 +1161,16 @@ export default function CustomerCatalog({ onGoToLogin }) {
           )}
         </div>
 
-        {/* Dynamic subcategory pills directly above grid when viewing Other Products */}
-        {activeCategory === 'Other Products' && otherSubCategories.length > 0 && (
+        {/* Dynamic subcategory pills directly above grid for any active category */}
+        {activeCategory !== 'All' && activeCategory !== 'Bestsellers' && currentCategorySubTabs.length > 0 && (
           <div className="bg-white border border-[#ede6dc] rounded-2xl p-3.5 sm:p-4 shadow-sm mb-6">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <span className="text-xs font-bold uppercase tracking-wider text-[#45150b] flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-[#df9487]" />
-                <span>Filter By Product Type:</span>
+                <span>Filter {activeCategory} By Type:</span>
               </span>
               <span className="text-xs text-stone-500 font-medium">
-                {activeSubCategory === 'All' ? 'Showing All Types' : `Active: ${activeSubCategory}`}
+                {activeSubCategory === 'All' ? `All ${activeCategory} (${activeCategoryTotalCount})` : `Active: ${activeSubCategory}`}
               </span>
             </div>
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none pb-2 pt-0.5 touch-pan-x">
@@ -1052,9 +1183,9 @@ export default function CustomerCatalog({ onGoToLogin }) {
                     : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 hover:border-[#df9487] hover:text-[#45150b]'
                 }`}
               >
-                All ({products.filter(p => getProductPrimaryCategory(p) === 'Other Products').length})
+                All ({activeCategoryTotalCount})
               </button>
-              {otherSubCategories.map(sub => (
+              {currentCategorySubTabs.map(sub => (
                 <button
                   key={sub.name}
                   type="button"

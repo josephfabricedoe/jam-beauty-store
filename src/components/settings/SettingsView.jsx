@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import StoreInfoForm from './StoreInfoForm';
 import WebsiteCmsForm from './WebsiteCmsForm';
+import CategoryTabsManager from './CategoryTabsManager';
 import FactoryResetModal from './FactoryResetModal';
-import { Settings, Globe, Store, Receipt, ShieldAlert, Trash2, Database } from 'lucide-react';
+import { Settings, Globe, Store, Receipt, ShieldAlert, Trash2, Database, Layers } from 'lucide-react';
 
 export default function SettingsView() {
   const { storeSettings } = useApp();
-  const [activeTab, setActiveTab] = useState('website'); // 'website' | 'store' | 'system'
+  const [activeTab, setActiveTab] = useState('categories'); // 'categories' | 'website' | 'store' | 'system'
   const [resetModalOpen, setResetModalOpen] = useState(false);
 
   return (
@@ -19,12 +20,25 @@ export default function SettingsView() {
           </div>
           <div>
             <h2 className="text-lg font-bold text-white">Store Settings & System</h2>
-            <p className="text-xs text-slate-400">Manage online catalog, POS configuration, receipts, and system reset</p>
+            <p className="text-xs text-slate-400">Manage categories & sub-tabs, online catalog, POS configuration, and system reset</p>
           </div>
         </div>
 
         {/* Tab Switcher */}
         <div className="flex items-center gap-1.5 bg-slate-800 p-1 rounded-xl border border-slate-700 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setActiveTab('categories')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              activeTab === 'categories'
+                ? 'bg-[#efaa9b] text-[#45150b] shadow-sm'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Categories & Sub-Tabs</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('website')}
@@ -65,6 +79,12 @@ export default function SettingsView() {
           </button>
         </div>
       </div>
+
+      {activeTab === 'categories' && (
+        <div className="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 shadow-xl">
+          <CategoryTabsManager />
+        </div>
+      )}
 
       {activeTab === 'website' && (
         <div className="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 shadow-xl">

@@ -11,11 +11,12 @@ import ReceiptsHistoryModal from './ReceiptsHistoryModal';
 import { getPriceForMode } from './PricingModeSwitcher';
 import { PackageOpen, AlertCircle, ShoppingBag, Check, Image as ImageIcon, Users, CreditCard, Bluetooth, X, Receipt, Filter, RotateCcw, Phone } from 'lucide-react';
 import { connectBluetoothPrinter, getConnectedPrinterName } from '../../utils/bluetoothPrinter';
-import { CATEGORIES, getProductPrimaryCategory } from '../public/CustomerCatalog';
+import { CATEGORIES, getProductPrimaryCategory, getProductSubCategory } from '../public/CustomerCatalog';
 
 export default function POSView() {
   const { currentUser } = useAuth();
-  const { exchangeRate } = useApp();
+  const { exchangeRate, storeSettings } = useApp();
+  const categoryConfig = storeSettings?.categoryConfig;
   const { format } = useCurrency();
 
   const [allProducts, setAllProducts] = useState([]);
@@ -68,11 +69,11 @@ export default function POSView() {
   const categoryCounts = React.useMemo(() => {
     const counts = { All: allProducts.length };
     allProducts.forEach(p => {
-      const cat = getProductPrimaryCategory(p);
+      const cat = getProductPrimaryCategory(p, categoryConfig);
       counts[cat] = (counts[cat] || 0) + 1;
     });
     return counts;
-  }, [allProducts]);
+  }, [allProducts, categoryConfig]);
 
   // Showroom in-stock count
   const inStockCount = React.useMemo(() => {
@@ -84,10 +85,10 @@ export default function POSView() {
     if (selectedPosCategory === 'All') return [];
     const map = new Map();
     allProducts.forEach(p => {
-      if (getProductPrimaryCategory(p) === selectedPosCategory) {
-        let sub = (p.category || p.type || '').trim();
-        if (sub) {
-          sub = sub.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+      const primary = getProductPrimaryCategory(p, categoryConfig);
+      if (primary === selectedPosCategory) {
+        let sub = getProductSubCategory(p, primary, categoryConfig);
+        if (sub && sub !== 'All') {
           map.set(sub, (map.get(sub) || 0) + 1);
         }
       }
@@ -95,7 +96,7 @@ export default function POSView() {
     return Array.from(map.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
-  }, [allProducts, selectedPosCategory]);
+  }, [allProducts, selectedPosCategory, categoryConfig]);
 
   // Unified real-time filtered catalog products
   const displayedCatalogProducts = React.useMemo(() => {
@@ -107,12 +108,12 @@ export default function POSView() {
 
       // 2. Primary category filter (matching website)
       if (selectedPosCategory !== 'All') {
-        const primary = getProductPrimaryCategory(p);
+        const primary = getProductPrimaryCategory(p, categoryConfig);
         if (primary !== selectedPosCategory) return false;
 
         // 3. Subcategory filter
         if (selectedSubCategory !== 'All') {
-          let sub = (p.category || p.type || '').trim();
+          let sub = getProductSubCategory(p, primary, categoryConfig);
           if (sub.toLowerCase() !== selectedSubCategory.toLowerCase()) return false;
         }
       }
