@@ -24,14 +24,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: 'npm'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Install dependencies
         run: npm install
@@ -44,9 +41,11 @@ jobs:
 
       - name: Build Android APK (Gradle)
         working-directory: android
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Prepare APK Package
         run: |
@@ -64,20 +63,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: apk-latest
-          name: JAM Beauty Store Android App (Latest)
+          tag_name: v1.0.${{ github.run_number }}
+          name: JAM Beauty Store Android App (Build ${{ github.run_number }})
+          make_latest: true
           body: |
             ## 📱 JAM Beauty Store for Android
             
-            Download the official **JAM Beauty Store** application for Android smartphones.
+            Official installable APK package for Android smartphones.
             
             ### How to Install:
             1. Download `JAM-Beauty-Store.apk` below directly to your Android phone.
-            2. Open the downloaded file.
-            3. When prompted, allow **"Install from unknown sources"** or **"Allow from this source"**.
+            2. Open the downloaded file from your Downloads or notifications.
+            3. When prompted, tap **Settings** and allow **"Install unknown apps"** / **"Allow from this source"**.
             4. Tap **Install** and open the app!
-            
-            *Direct download link:* [JAM-Beauty-Store.apk](https://github.com/${{ github.repository }}/releases/download/apk-latest/JAM-Beauty-Store.apk)
           files: build-output/JAM-Beauty-Store.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
