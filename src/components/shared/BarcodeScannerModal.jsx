@@ -312,7 +312,7 @@ export default function BarcodeScannerModal({
     if (isPermissionDenied) {
       setErrorInfo({
         title: 'Camera Permission Denied',
-        message: 'Please allow camera access in your browser settings (tap the lock icon in your address bar).',
+        message: 'Please allow camera access in your device settings (Settings → Apps → JAM Beauty Store → Permissions → Camera, or tap the lock icon in your browser address bar).',
       });
     } else {
       setErrorInfo({
