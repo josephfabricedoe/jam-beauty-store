@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Zap, ZapOff, CheckCircle2, AlertCircle, X, RotateCw, Sparkles, Camera, Upload, RefreshCw } from 'lucide-react';
+import {
+  getRearCameras,
+  getSavedPreferredCameraId,
+  savePreferredCameraId,
+  openSharpRearCamera,
+  applySharpBarcodeFocus,
+  triggerAutofocusPulse,
+  renderEnhancedBarcodeStrip,
+} from '../../utils/cameraUtils';
 
 function playBeep() {
   try {
@@ -67,6 +76,8 @@ export default function BarcodeScannerModal({
   const [isStarting, setIsStarting] = useState(false);
   const [engineMode, setEngineMode] = useState('detecting'); // 'native-ai' | 'html5-fallback'
   const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
+  const [rearCameras, setRearCameras] = useState([]);
+  const [activeCameraIdx, setActiveCameraIdx] = useState(0);
 
   const containerId = 'jam-modal-barcode-reader';
   const videoRef = useRef(null);
@@ -77,6 +88,8 @@ export default function BarcodeScannerModal({
   const animFrameRef = useRef(null);
   const nativeDetectorRef = useRef(null);
   const fileInputRef = useRef(null);
+  const stripCanvasRef = useRef(null);
+  const refocusIntervalRef = useRef(null);
 
   // Trigger scan success safely without blocking or throwing unhandled exceptions
   const handleScanSuccess = useCallback((code) => {
@@ -115,6 +128,10 @@ export default function BarcodeScannerModal({
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
+    }
+    if (refocusIntervalRef.current) {
+      clearInterval(refocusIntervalRef.current);
+      refocusIntervalRef.current = null;
     }
 
     // 1. Turn off torch if running
@@ -178,19 +195,48 @@ export default function BarcodeScannerModal({
       setEngineMode('native-ai');
 
       let lastDetectionTime = 0;
+      let frameCount = 0;
+      if (!stripCanvasRef.current) {
+        stripCanvasRef.current = document.createElement('canvas');
+      }
+
+      // Gentle periodic refocus pulse so Android autofocus never stays stuck blurry
+      if (refocusIntervalRef.current) clearInterval(refocusIntervalRef.current);
+      refocusIntervalRef.current = setInterval(() => {
+        if (!isStoppingRef.current && activeTrackRef.current) {
+          triggerAutofocusPulse(activeTrackRef.current, { x: 0.5, y: 0.5 });
+        }
+      }, 2600);
+
       const detectLoop = async (now) => {
         if (isStoppingRef.current) return;
 
-        // Run detection every ~30-50ms (20-30 FPS) to balance battery and blazing response
+        // Run detection every ~35ms (~28 FPS)
         if (videoRef.current && videoRef.current.readyState >= 2 && (now - lastDetectionTime >= 35)) {
           lastDetectionTime = now;
+          frameCount++;
           try {
+            // Pass 1: Fast direct full-frame hardware detection
             const barcodes = await detector.detect(videoRef.current);
             if (barcodes && barcodes.length > 0 && !isStoppingRef.current) {
               const code = barcodes[0].rawValue;
               if (code) {
                 handleScanSuccess(code);
                 return;
+              }
+            }
+
+            // Pass 2 (every 3rd frame): Cropped high-contrast glare-piercing strip for shiny cosmetic bottles
+            if (frameCount % 3 === 0 && !isStoppingRef.current && stripCanvasRef.current) {
+              if (renderEnhancedBarcodeStrip(videoRef.current, stripCanvasRef.current)) {
+                const enhancedCodes = await detector.detect(stripCanvasRef.current);
+                if (enhancedCodes && enhancedCodes.length > 0 && !isStoppingRef.current) {
+                  const code = enhancedCodes[0].rawValue;
+                  if (code) {
+                    handleScanSuccess(code);
+                    return;
+                  }
+                }
               }
             }
           } catch (e) {
@@ -322,7 +368,7 @@ export default function BarcodeScannerModal({
     }
   };
 
-  const startScanner = async () => {
+  const startScanner = async (overrideDeviceId = null) => {
     if (isStarting || isStoppingRef.current) return;
     setIsStarting(true);
     setErrorInfo(null);
@@ -331,29 +377,51 @@ export default function BarcodeScannerModal({
     try {
       await stopScanner();
 
-      // Check if native BarcodeDetector API is supported (Ultra-Fast 60fps ML Kit / Vision Engine)
+      // Check if native BarcodeDetector API is supported (Ultra-Fast ML Kit / Vision Engine)
       const hasNativeDetector = typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
       if (hasNativeDetector) {
         try {
-          const constraints = {
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
-            audio: false,
-          };
+          // Discover rear cameras and pick saved or primary main autofocus lens
+          let targetDeviceId = overrideDeviceId || getSavedPreferredCameraId();
+          const cameras = await getRearCameras();
+          if (cameras.length > 0) {
+            setRearCameras(cameras);
+            if (!targetDeviceId || !cameras.some(c => c.deviceId === targetDeviceId)) {
+              targetDeviceId = cameras[0].deviceId;
+              setActiveCameraIdx(0);
+            } else {
+              setActiveCameraIdx(Math.max(0, cameras.findIndex(c => c.deviceId === targetDeviceId)));
+            }
+          }
 
-          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          const stream = await openSharpRearCamera({ deviceId: targetDeviceId, facingMode: 'environment' });
           streamRef.current = stream;
           const track = stream.getVideoTracks()[0];
           activeTrackRef.current = track;
-          setupTrackCapabilities(track);
+
+          // Re-enumerate once permission is granted so full lens list is available for Lens Switcher
+          const refreshedCams = await getRearCameras();
+          if (refreshedCams.length > 0) {
+            setRearCameras(refreshedCams);
+            const activeId = track.getSettings?.()?.deviceId;
+            if (activeId) {
+              const idx = refreshedCams.findIndex(c => c.deviceId === activeId);
+              if (idx >= 0) setActiveCameraIdx(idx);
+            }
+          }
+
+          // Apply 1080p center-weighted continuous autofocus + 1.8x smart barcode zoom
+          const caps = await applySharpBarcodeFocus(track, { autoZoom: true });
+          setHasTorch(caps.hasTorch);
+          setZoomCapability(caps.zoomCapability);
+          setCurrentZoom(caps.appliedZoom || 1);
 
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
             await videoRef.current.play();
+            // Trigger initial focus lock after stream starts
+            setTimeout(() => triggerAutofocusPulse(track, { x: 0.5, y: 0.5 }), 250);
             startNativeBarcodeDetector(track, stream);
           }
         } catch (nativeErr) {
@@ -370,6 +438,16 @@ export default function BarcodeScannerModal({
     } finally {
       setIsStarting(false);
     }
+  };
+
+  // Switch between rear camera lenses (e.g. main wide vs macro) and save preference
+  const handleSwitchLens = async () => {
+    if (rearCameras.length < 2) return;
+    const nextIdx = (activeCameraIdx + 1) % rearCameras.length;
+    const nextCam = rearCameras[nextIdx];
+    setActiveCameraIdx(nextIdx);
+    savePreferredCameraId(nextCam.deviceId);
+    await startScanner(nextCam.deviceId);
   };
 
   // AI Optical Number Extraction / Snap & Enhance Analysis
@@ -520,7 +598,9 @@ export default function BarcodeScannerModal({
   const cycleZoom = async () => {
     if (!activeTrackRef.current || !zoomCapability) return;
     try {
-      const nextZoom = currentZoom >= 2 ? 1 : currentZoom === 1 ? 1.5 : 2;
+      const steps = [1, 1.8, 2.5].filter(z => z >= zoomCapability.min && z <= zoomCapability.max);
+      if (steps.length === 0) return;
+      const nextZoom = steps.find(z => z > currentZoom + 0.1) ?? steps[0];
       await activeTrackRef.current.applyConstraints({
         advanced: [{ zoom: nextZoom }],
       });
@@ -539,19 +619,9 @@ export default function BarcodeScannerModal({
     setFocusIndicator({ x, y, active: true });
     setTimeout(() => setFocusIndicator(prev => ({ ...prev, active: false })), 800);
 
-    try {
-      const caps = activeTrackRef.current.getCapabilities ? activeTrackRef.current.getCapabilities() : {};
-      const advanced = [];
-      if (caps.focusMode?.includes('continuous')) {
-        advanced.push({ focusMode: 'continuous' });
-      }
-      if (caps.exposureMode?.includes('continuous')) {
-        advanced.push({ exposureMode: 'continuous' });
-      }
-      if (advanced.length > 0) {
-        await activeTrackRef.current.applyConstraints({ advanced }).catch(() => {});
-      }
-    } catch (err) {}
+    const normX = Math.max(0.05, Math.min(0.95, x / rect.width));
+    const normY = Math.max(0.05, Math.min(0.95, y / rect.height));
+    await triggerAutofocusPulse(activeTrackRef.current, { x: normX, y: normY });
   };
 
   const handleManualSubmit = (e) => {
@@ -583,27 +653,27 @@ export default function BarcodeScannerModal({
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-md bg-[#182234] border border-slate-700/80 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div className="keep-dark relative w-full max-w-md bg-[#182234] border border-slate-700/80 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col text-white">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-700/60 bg-[#141b29]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#efaa9b]/15 border border-[#efaa9b]/40 flex items-center justify-center text-[#efaa9b]">
-              <Sparkles className="w-4 h-4 animate-pulse" />
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/60 bg-[#141b29]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-[#efaa9b]/15 border border-[#efaa9b]/40 flex items-center justify-center text-[#efaa9b] flex-shrink-0">
+              <Sparkles className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-bold text-white leading-tight">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-white leading-tight truncate">
                 {title}
               </h3>
               <p className="text-[11px] text-emerald-400 font-medium flex items-center gap-1 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block" />
-                {engineMode === 'native-ai' ? '⚡ Hardware AI Engine (60 FPS)' : '⚡ Optical Strip Scanner Active'}
+                {engineMode === 'native-ai' ? 'HD Autofocus Scanner' : 'Optical Scanner Active'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 -mr-1 rounded-full text-slate-400 hover:text-white hover:bg-slate-700/60 transition-colors"
+            className="p-1.5 -mr-1 rounded-full text-slate-300 hover:text-white hover:bg-slate-700/60 transition-colors flex-shrink-0"
             aria-label="Close scanner"
           >
             <X className="w-6 h-6" />
@@ -640,8 +710,23 @@ export default function BarcodeScannerModal({
               </span>
             </div>
 
-            {/* Top-right Controls (Torch + Zoom) */}
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+            {/* Top-right Controls (Lens Switch + Zoom + Torch) */}
+            <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+              {rearCameras.length > 1 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSwitchLens();
+                  }}
+                  className="px-2.5 h-9 rounded-full bg-black/75 backdrop-blur-md text-white font-bold text-[11px] border border-white/25 flex items-center gap-1 active:scale-90 transition-transform shadow-md"
+                  title="Switch Rear Camera Lens"
+                >
+                  <RotateCw className="w-3.5 h-3.5 text-[#efaa9b]" />
+                  <span>Lens {activeCameraIdx + 1}</span>
+                </button>
+              )}
+
               {zoomCapability && (
                 <button
                   type="button"

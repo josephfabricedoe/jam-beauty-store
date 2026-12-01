@@ -2,6 +2,14 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { collection, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { enhanceProductPhoto, rotateProductImage } from '../../utils/productImageEnhancer';
+import {
+  getRearCameras,
+  getSavedPreferredCameraId,
+  openSharpRearCamera,
+  applySharpBarcodeFocus,
+  triggerAutofocusPulse,
+  renderEnhancedBarcodeStrip,
+} from '../../utils/cameraUtils';
 import { 
   Camera, 
   Upload, 
@@ -168,43 +176,39 @@ export default function RapidPhotoStudioModal({ isOpen, onClose }) {
     isStoppingRef.current = false;
   }, []);
 
-  // Start hardware camera stream
+  // Start hardware camera stream (Full HD + primary autofocus rear lens)
   const startCameraStream = useCallback(async () => {
     await stopCamera();
     setCameraError(null);
 
     try {
-      const constraints = {
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      };
+      let targetDeviceId = '';
+      if (facingMode === 'environment') {
+        targetDeviceId = getSavedPreferredCameraId();
+        const cameras = await getRearCameras();
+        if (cameras.length > 0 && (!targetDeviceId || !cameras.some(c => c.deviceId === targetDeviceId))) {
+          targetDeviceId = cameras[0].deviceId;
+        }
+      }
 
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      const stream = await openSharpRearCamera({ deviceId: targetDeviceId, facingMode });
       streamRef.current = stream;
       const track = stream.getVideoTracks()[0];
       activeTrackRef.current = track;
 
-      // Check torch capability
-      try {
-        const capabilities = track.getCapabilities ? track.getCapabilities() : {};
-        setHasTorch('torch' in capabilities);
-      } catch (e) {
-        setHasTorch(false);
-      }
+      const caps = await applySharpBarcodeFocus(track, { autoZoom: cameraMode === 'scan' });
+      setHasTorch(caps.hasTorch);
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
+        setTimeout(() => triggerAutofocusPulse(track, { x: 0.5, y: 0.5 }), 250);
       }
     } catch (err) {
       console.warn('Camera stream notice:', err);
       setCameraError('Camera access unavailable. Please grant Camera permission in device settings.');
     }
-  }, [facingMode, stopCamera]);
+  }, [facingMode, cameraMode, stopCamera]);
 
   // Toggle torch / flash
   const toggleTorch = async () => {
@@ -251,10 +255,20 @@ export default function RapidPhotoStudioModal({ isOpen, onClose }) {
     }
 
     let lastCheck = 0;
+    let frameIdx = 0;
+    const stripCanvas = document.createElement('canvas');
+
+    const refocusTimer = setInterval(() => {
+      if (isScanning && activeTrackRef.current) {
+        triggerAutofocusPulse(activeTrackRef.current, { x: 0.5, y: 0.5 });
+      }
+    }, 2600);
+
     const checkBarcode = async (now) => {
       if (!isScanning) return;
-      if (videoRef.current && videoRef.current.readyState >= 2 && now - lastCheck >= 80) {
+      if (videoRef.current && videoRef.current.readyState >= 2 && now - lastCheck >= 40) {
         lastCheck = now;
+        frameIdx++;
         try {
           if (detector) {
             const codes = await detector.detect(videoRef.current);
@@ -263,6 +277,17 @@ export default function RapidPhotoStudioModal({ isOpen, onClose }) {
               if (val) {
                 onBarcodeScanned(val);
                 return;
+              }
+            }
+
+            if (frameIdx % 3 === 0 && renderEnhancedBarcodeStrip(videoRef.current, stripCanvas)) {
+              const enhanced = await detector.detect(stripCanvas);
+              if (enhanced && enhanced.length > 0) {
+                const val = enhanced[0].rawValue?.trim();
+                if (val) {
+                  onBarcodeScanned(val);
+                  return;
+                }
               }
             }
           }
@@ -277,6 +302,7 @@ export default function RapidPhotoStudioModal({ isOpen, onClose }) {
 
     return () => {
       isScanning = false;
+      clearInterval(refocusTimer);
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
         animFrameRef.current = null;
