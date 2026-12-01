@@ -32,6 +32,7 @@ export default function POSView() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [checkoutModal, setCheckoutModal] = useState(false);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [amountPaid, setAmountPaid] = useState('');
   const [completedSale, setCompletedSale] = useState(null);
@@ -435,10 +436,21 @@ export default function POSView() {
     }
   };
 
+  const cartTotalQty = cartItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  const cartSubtotal = cartItems.reduce((sum, item) => sum + (item.total || 0), 0);
+  const cartQtyMap = React.useMemo(() => {
+    const map = {};
+    cartItems.forEach(it => {
+      const k = it.product.id || it.product.barcode;
+      if (k) map[k] = (map[k] || 0) + (it.quantity || 1);
+    });
+    return map;
+  }, [cartItems]);
+
   return (
-    <div className="h-full flex flex-col md:flex-row gap-0">
-      {/* Left: Search & Catalog panel */}
-      <div className="md:w-1/2 md:border-r border-slate-800 p-4 flex flex-col gap-4 overflow-y-auto">
+    <div className="h-full flex flex-col md:flex-row gap-0 relative">
+      {/* Left: Search & Catalog panel (full screen on mobile!) */}
+      <div className="flex-1 md:w-1/2 md:border-r border-stone-200 p-3 sm:p-4 pb-24 md:pb-4 flex flex-col gap-3 overflow-y-auto">
         <BarcodeScanner
           onSearch={handleSearch}
           searchQuery={posSearchQuery}
@@ -446,46 +458,64 @@ export default function POSView() {
         />
 
         {lastAddedProduct && (
-          <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 px-3.5 py-2 rounded-xl text-xs font-medium animate-fade-in">
-            <Check className="w-4 h-4 text-emerald-400" />
-            <span>Added to Cart: <strong>{lastAddedProduct}</strong></span>
+          <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2 rounded-xl text-xs font-semibold">
+            <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            <span className="truncate">Added: <strong>{lastAddedProduct}</strong></span>
           </div>
         )}
 
-        {searching && <p className="text-slate-400 text-sm">Searching...</p>}
+        {searching && <p className="text-stone-500 text-sm">Searching...</p>}
         {searchError && (
-          <p className="text-red-400 text-sm flex items-center gap-1.5 bg-red-900/20 border border-red-800/40 px-3 py-2 rounded-xl">
+          <p className="text-red-700 text-sm flex items-center gap-1.5 bg-red-50 border border-red-200 px-3 py-2 rounded-xl">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{searchError}</span>
           </p>
         )}
 
         {/* Store Catalog with Website-aligned Categories & Subcategories */}
-        <div className="flex-1 flex flex-col min-h-0 space-y-2.5">
-          <div className="flex items-center justify-between">
+        <div className="flex-1 flex flex-col min-h-0 space-y-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                Catalog ({displayedCatalogProducts.length} items)
+              <span className="text-xs font-bold text-stone-700 uppercase tracking-wider">
+                Catalog ({displayedCatalogProducts.length})
               </span>
-              {posSearchQuery && (
-                <span className="text-[11px] text-[#efaa9b] font-medium">
-                  Matching "{posSearchQuery}"
-                </span>
-              )}
-            </div>
-            
-            <div className="flex items-center gap-2">
               {(selectedPosCategory !== 'All' || selectedSubCategory !== 'All' || inStockOnly || posSearchQuery) && (
                 <button
                   type="button"
                   onClick={resetPosFilters}
-                  className="text-[11px] text-[#efaa9b] hover:text-[#e89887] font-semibold flex items-center gap-1 transition-colors"
+                  className="text-xs text-[#9a4536] hover:underline font-bold flex items-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>Reset Filters</span>
+                  <span>Reset</span>
                 </button>
               )}
-              <span className="text-[11px] text-slate-500 hidden sm:inline">Tap item to add</span>
+            </div>
+
+            {/* Mobile quick tools: Receipts & Printer */}
+            <div className="flex md:hidden items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setReceiptsHistoryOpen(true)}
+                className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-stone-100 border border-stone-200 rounded-lg text-xs font-semibold text-stone-700"
+              >
+                <Receipt className="w-3.5 h-3.5 text-[#9a4536]" />
+                <span>Receipts</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const conn = await connectBluetoothPrinter();
+                    setBtPrinter(conn.name);
+                  } catch (e) {
+                    alert(e.message);
+                  }
+                }}
+                className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-stone-100 border border-stone-200 rounded-lg text-xs font-semibold text-stone-700"
+              >
+                <Bluetooth className={`w-3.5 h-3.5 ${btPrinter ? 'text-emerald-600' : 'text-[#9a4536]'}`} />
+                <span>{btPrinter ? 'Connected' : 'Printer'}</span>
+              </button>
             </div>
           </div>
 
@@ -600,16 +630,26 @@ export default function POSView() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto max-h-[calc(100vh-320px)] pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto md:max-h-[calc(100vh-300px)] pr-0.5">
               {displayedCatalogProducts.map(p => {
                 const inStock = (Number(p.showroomQty) || 0) > 0;
+                const qtyInCart = cartQtyMap[p.id || p.barcode] || 0;
 
                 return (
                   <button
                     key={p.id || p.barcode}
                     onClick={() => addToCart(p)}
-                    className="text-left bg-slate-800/60 hover:bg-slate-800 border border-slate-700/70 hover:border-[#efaa9b]/60 rounded-xl p-2.5 transition-all flex items-center gap-2.5 group cursor-pointer shadow-xs active:scale-[0.99]"
+                    className={`text-left bg-white hover:bg-stone-50 border rounded-xl p-2.5 transition-all flex items-center gap-2.5 group cursor-pointer shadow-2xs active:scale-[0.99] relative ${
+                      qtyInCart > 0
+                        ? 'border-[#df9487] ring-1 ring-[#efaa9b]/50 bg-[#fffaf8]'
+                        : 'border-stone-200 hover:border-[#df9487]'
+                    }`}
                   >
+                    {qtyInCart > 0 && (
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold shadow-xs">
+                        {qtyInCart} in cart
+                      </span>
+                    )}
                     {/* Thumbnail photo */}
                     {p.imageUrl ? (
                       <div className="w-14 h-14 rounded-xl overflow-hidden border border-stone-200 bg-white p-0.5 flex-shrink-0 shadow-2xs">
@@ -655,11 +695,11 @@ export default function POSView() {
         </div>
       </div>
 
-      {/* Right: Cart panel */}
-      <div className="md:w-1/2 p-4 flex flex-col">
+      {/* Right: Desktop Cart panel (side-by-side on tablet/PC) */}
+      <div className="hidden md:flex md:w-1/2 p-4 flex-col">
         <div className="flex items-center justify-between gap-2 mb-3">
           <h2 className="text-xs font-bold text-stone-600 uppercase tracking-wide flex items-center gap-1.5 whitespace-nowrap">
-            <ShoppingBag className="w-4 h-4 text-[#9a4536]" /> Cart
+            <ShoppingBag className="w-4 h-4 text-[#9a4536]" /> Cart ({cartTotalQty})
           </h2>
           <div className="flex items-center gap-1.5">
             <button
@@ -694,6 +734,69 @@ export default function POSView() {
           onCheckout={() => setCheckoutModal(true)}
         />
       </div>
+
+      {/* Mobile Sticky Floating Cart Bar (keeps catalog 100% open while picking items!) */}
+      {cartItems.length > 0 && (
+        <div className="md:hidden fixed bottom-[64px] inset-x-3 z-30">
+          <button
+            type="button"
+            onClick={() => setMobileCartOpen(true)}
+            className="w-full flex items-center justify-between gap-3 px-4 py-3.5 bg-[#45150b] hover:bg-[#340f07] text-white rounded-2xl shadow-2xl border border-[#efaa9b]/30 active:scale-[0.98] transition-all"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-[#efaa9b] text-[#45150b] font-extrabold text-sm flex items-center justify-center shadow-sm">
+                {cartTotalQty}
+              </span>
+              <div className="text-left">
+                <span className="text-[11px] text-[#efaa9b] font-semibold block leading-tight">
+                  {cartTotalQty} {cartTotalQty === 1 ? 'item' : 'items'} selected
+                </span>
+                <span className="text-base font-extrabold text-white keep-white-text leading-tight">
+                  {format(cartSubtotal)}
+                </span>
+              </div>
+            </div>
+            <span className="px-3.5 py-2 bg-rose-600 text-white keep-white-text rounded-xl text-xs font-bold shadow-sm">
+              Checkout →
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Mobile Full Cart Review Window (opens when cashier taps the Cart/Checkout bar) */}
+      {mobileCartOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setMobileCartOpen(false)} />
+          <div className="relative z-10 bg-white rounded-t-3xl border-t border-stone-200 max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-stone-200 bg-stone-50 flex-shrink-0">
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-[#9a4536]" />
+                <h3 className="text-base font-bold text-stone-900">
+                  Selected Items ({cartTotalQty})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileCartOpen(false)}
+                className="px-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs font-bold text-stone-700 hover:bg-stone-100"
+              >
+                + Add More
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4">
+              <Cart
+                items={cartItems}
+                onUpdate={updateItem}
+                onRemove={removeItem}
+                onCheckout={() => {
+                  setMobileCartOpen(false);
+                  setCheckoutModal(true);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Checkout modal */}
       {checkoutModal && (
