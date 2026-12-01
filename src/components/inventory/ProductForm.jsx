@@ -29,6 +29,9 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
 
   const [barcode, setBarcode] = useState('');
   const [name, setName] = useState('');
+  const [subsidiary, setSubsidiary] = useState('JAM Beauty Store');
+  const [includesMatchingCap, setIncludesMatchingCap] = useState(true);
+  const [capQty, setCapQty] = useState(0);
   const [category, setCategory] = useState('Perfume');
   const [supplierId, setSupplierId] = useState('');
   const [suppliersList, setSuppliersList] = useState([]);
@@ -61,6 +64,9 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
       if (editProduct) {
         setBarcode(editProduct.barcode || editProduct.id || '');
         setName(editProduct.name || '');
+        setSubsidiary(editProduct.subsidiary || 'JAM Beauty Store');
+        setIncludesMatchingCap(editProduct.includesMatchingCap !== false);
+        setCapQty(editProduct.capQty != null ? editProduct.capQty : ((editProduct.showroomQty || 0) + (editProduct.storeroomQty || 0)));
         setCategory(editProduct.category || 'Perfume');
         setSupplierId(editProduct.supplierId || '');
         setRetailPrice(editProduct.retailPrice != null ? String(editProduct.retailPrice) : '');
@@ -75,6 +81,9 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
       } else {
         setBarcode('');
         setName('');
+        setSubsidiary('JAM Beauty Store');
+        setIncludesMatchingCap(true);
+        setCapQty(0);
         setCategory('Perfume');
         setSupplierId('');
         setRetailPrice('');
@@ -260,6 +269,9 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
       const payload = {
         barcode: cleanBarcode,
         name: cleanName,
+        subsidiary: subsidiary || 'JAM Beauty Store',
+        includesMatchingCap: subsidiary === 'JAM Packaging Pro' ? Boolean(includesMatchingCap) : false,
+        capQty: subsidiary === 'JAM Packaging Pro' && includesMatchingCap ? (parseInt(capQty, 10) || 0) : null,
         category,
         supplierId: supplierId || null,
         supplierName: selectedSupplier?.name || null,
@@ -560,6 +572,67 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
               className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400"
             />
           </div>
+        </div>
+
+        {/* Subsidiary Selection & Packaging Pro Cap/Lid Set Enforcement */}
+        <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-xs font-bold text-stone-700 uppercase tracking-wider">Subsidiary</label>
+            <div className="flex gap-1.5">
+              {['JAM Beauty Store', 'JAM Packaging Pro'].map(sub => (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() => setSubsidiary(sub)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    subsidiary === sub
+                      ? 'bg-[#efaa9b] text-[#45150b] shadow-xs'
+                      : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {subsidiary === 'JAM Packaging Pro' && (
+            <div className="pt-2 border-t border-stone-200 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-xs font-semibold text-stone-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includesMatchingCap}
+                    onChange={e => setIncludesMatchingCap(e.target.checked)}
+                    className="w-4 h-4 rounded accent-[#9a4536]"
+                  />
+                  <span>Includes Matching Cap / Lid (Complete Set)</span>
+                </label>
+
+                {includesMatchingCap && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-stone-600 font-medium">Cap Qty:</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={capQty}
+                      onChange={e => setCapQty(e.target.value)}
+                      className="w-20 bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs font-bold text-stone-900 text-center"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {includesMatchingCap && Number(capQty) !== ((parseInt(showroomQty, 10) || 0) + (parseInt(storeroomQty, 10) || 0)) && (
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
+                  <span>
+                    Cap count ({capQty}) differs from total bottle/jar stock ({(parseInt(showroomQty, 10) || 0) + (parseInt(storeroomQty, 10) || 0)}).
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="border-t border-slate-700 pt-3">

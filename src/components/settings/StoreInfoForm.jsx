@@ -13,6 +13,7 @@ export default function StoreInfoForm({ settings }) {
   const [defaultPaymentMethod, setDefaultPaymentMethod] = useState('Cash');
   const [exchangeRate, setExchangeRate] = useState(197);
   const [logoUrl, setLogoUrl] = useState('');
+  const [restockAdminPin, setRestockAdminPin] = useState('2525');
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -29,6 +30,7 @@ export default function StoreInfoForm({ settings }) {
       if (settings.defaultPaymentMethod !== undefined) setDefaultPaymentMethod(settings.defaultPaymentMethod);
       if (settings.exchangeRate !== undefined) setExchangeRate(settings.exchangeRate);
       if (settings.logoUrl !== undefined) setLogoUrl(settings.logoUrl);
+      if (settings.restockAdminPin !== undefined) setRestockAdminPin(String(settings.restockAdminPin));
     }
   }, [settings]);
 
@@ -46,6 +48,7 @@ export default function StoreInfoForm({ settings }) {
         defaultPaymentMethod,
         exchangeRate: parseFloat(exchangeRate) || 197,
         logoUrl,
+        restockAdminPin: restockAdminPin.trim() || '2525',
       }, { merge: true });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -166,6 +169,21 @@ export default function StoreInfoForm({ settings }) {
             className="flex-1 bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-400"
           />
           <span className="text-slate-400 text-sm">LRD</span>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="text-xs font-semibold text-rose-300 uppercase tracking-wider mb-2">Weekday Restock Admin PIN</h3>
+        <div className="max-w-xs">
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={8}
+            value={restockAdminPin}
+            onChange={e => setRestockAdminPin(e.target.value)}
+            placeholder="4-digit PIN (default 2525)"
+            className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-rose-400"
+          />
         </div>
       </div>
 

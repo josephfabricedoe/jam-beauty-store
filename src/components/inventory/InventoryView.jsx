@@ -6,17 +6,20 @@ import CSVImport from './CSVImport';
 import RestockOrderModal from '../suppliers/RestockOrderModal';
 import StockAuditModal from './StockAuditModal';
 import RapidPhotoStudioModal from './RapidPhotoStudioModal';
+import PackagingPreOrders from './PackagingPreOrders';
 import { useAuth } from '../../hooks/useAuth';
 import { isOwner, isManager } from '../../utils/rbac';
-import { Store, Warehouse, Upload, ClipboardCheck, Camera } from 'lucide-react';
+import { Store, Warehouse, Upload, ClipboardCheck, Camera, PackageCheck } from 'lucide-react';
 
 const TABS = [
-  { id: 'showroom', label: 'Showroom', icon: Store },
-  { id: 'storeroom', label: 'Storeroom', icon: Warehouse },
+  { id: 'showroom',  label: 'Showroom',   icon: Store },
+  { id: 'storeroom', label: 'Storeroom',  icon: Warehouse },
+  { id: 'preorders', label: 'Pre-Orders', icon: PackageCheck },
 ];
 
 export default function InventoryView() {
   const [tab, setTab] = useState('showroom');
+  const [subsidiaryFilter, setSubsidiaryFilter] = useState('All');
   const [transferProduct, setTransferProduct] = useState(null);
   const [restockProduct, setRestockProduct] = useState(null);
   const [showImport, setShowImport] = useState(false);
@@ -80,14 +83,41 @@ export default function InventoryView() {
         </div>
       )}
 
+      {/* Subsidiary Filter Bar (Showroom & Storeroom) */}
+      {tab !== 'preorders' && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {['All', 'JAM Beauty Store', 'JAM Packaging Pro'].map(sub => (
+            <button
+              key={sub}
+              type="button"
+              onClick={() => setSubsidiaryFilter(sub)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+                subsidiaryFilter === sub
+                  ? 'bg-[#45150b] text-white border-[#45150b] shadow-2xs'
+                  : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+              }`}
+            >
+              {sub}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="bg-slate-800/50 border border-slate-700 rounded-2xl overflow-hidden">
-        {tab === 'showroom' && <ShowroomTable onRestockClick={isOwnerUser ? setRestockProduct : null} />}
-        {tab === 'storeroom' && (
-          <StoreroomTable 
-            onTransferClick={setTransferProduct} 
+        {tab === 'showroom' && (
+          <ShowroomTable
             onRestockClick={isOwnerUser ? setRestockProduct : null}
+            subsidiaryFilter={subsidiaryFilter}
           />
         )}
+        {tab === 'storeroom' && (
+          <StoreroomTable
+            onTransferClick={setTransferProduct}
+            onRestockClick={isOwnerUser ? setRestockProduct : null}
+            subsidiaryFilter={subsidiaryFilter}
+          />
+        )}
+        {tab === 'preorders' && <PackagingPreOrders />}
       </div>
 
       <TransferModal

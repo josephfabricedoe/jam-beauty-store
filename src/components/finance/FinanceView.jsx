@@ -15,6 +15,8 @@ import PaymentPieChart from './PaymentPieChart';
 import TopProducts from './TopProducts';
 import SalesImport from './SalesImport';
 import DetailedStoreReport from './DetailedStoreReport';
+import DailyCloseModal from './DailyCloseModal';
+import BonusProgressBar from './BonusProgressBar';
 import Modal from '../shared/Modal';
 import { 
   BarChart2, 
@@ -29,7 +31,8 @@ import {
   Eye,
   Ship,
   Boxes,
-  CheckCircle2
+  CheckCircle2,
+  Clock
 } from 'lucide-react';
 import { downloadCSV } from '../../utils/exportCsv';
 
@@ -52,6 +55,8 @@ export default function FinanceView() {
   const [rawExpenses, setRawExpenses] = useState([]);
   const [rawDeliveries, setRawDeliveries] = useState([]);
   const [activeTab, setActiveTab] = useState('detailed');
+  const [subsidiaryFilter, setSubsidiaryFilter] = useState('All');
+  const [dailyCloseOpen, setDailyCloseOpen] = useState(false);
 
   // Expense sub-filter & Receipt Lightbox
   const [expenseSubFilter, setExpenseSubFilter] = useState('all'); // 'all' | 'restock' | 'overhead' | 'missing_receipt'
@@ -90,10 +95,20 @@ export default function FinanceView() {
     return unsub;
   }, []);
 
-  // Filter raw collections by the unified period (synchronizing all components)
+  // Filter raw collections by the unified period and optional subsidiary filter
   const sales = useMemo(() => {
-    return filterItemsByPeriod(rawSales, periodMode, selectedDate, customFrom, customTo);
-  }, [rawSales, periodMode, selectedDate, customFrom, customTo]);
+    const byPeriod = filterItemsByPeriod(rawSales, periodMode, selectedDate, customFrom, customTo);
+    if (subsidiaryFilter === 'All') return byPeriod;
+    return byPeriod.filter(sale => {
+      if (Array.isArray(sale.subsidiaries) && sale.subsidiaries.length > 0) {
+        return sale.subsidiaries.includes(subsidiaryFilter);
+      }
+      if (Array.isArray(sale.items) && sale.items.length > 0) {
+        return sale.items.some(it => (it.subsidiary || 'JAM Beauty Store') === subsidiaryFilter);
+      }
+      return subsidiaryFilter === 'JAM Beauty Store';
+    });
+  }, [rawSales, periodMode, selectedDate, customFrom, customTo, subsidiaryFilter]);
 
   const expenses = useMemo(() => {
     return filterItemsByPeriod(rawExpenses, periodMode, selectedDate, customFrom, customTo);
@@ -189,6 +204,38 @@ export default function FinanceView() {
 
   return (
     <div className="p-4 space-y-4">
+      {/* Subsidiary Filter + 7:00 PM Daily Close Quick Action */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {['All', 'JAM Beauty Store', 'JAM Packaging Pro'].map(sub => (
+            <button
+              key={sub}
+              type="button"
+              onClick={() => setSubsidiaryFilter(sub)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+                subsidiaryFilter === sub
+                  ? 'bg-[#45150b] text-white border-[#45150b] shadow-2xs'
+                  : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+              }`}
+            >
+              {sub}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setDailyCloseOpen(true)}
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-[#45150b] hover:bg-[#340f07] text-white keep-white-text rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95"
+        >
+          <Clock className="w-3.5 h-3.5 text-[#efaa9b]" />
+          <span>7:00 PM Daily Close</span>
+        </button>
+      </div>
+
+      {/* Live $10,000 Sales Bonus Tracker (26th-25th Cycle, Combined Subsidiaries) */}
+      <BonusProgressBar allSales={rawSales} allDeliveries={rawDeliveries} />
+
       {/* 1. Synchronized Summary Cards (100% in sync with selected period) */}
       <SummaryMetrics sales={sales} expenses={expenses} deliveries={deliveries} />
 
@@ -536,6 +583,15 @@ export default function FinanceView() {
           </div>
         </Modal>
       )}
+
+      {/* 7:00 PM Daily Cash & MoMo Close + Weekly Bank Deposit Modal */}
+      <DailyCloseModal
+        isOpen={dailyCloseOpen}
+        onClose={() => setDailyCloseOpen(false)}
+        allSales={rawSales}
+        allExpenses={rawExpenses}
+        allDeliveries={rawDeliveries}
+      />
     </div>
   );
 }

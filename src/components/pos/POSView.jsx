@@ -326,12 +326,14 @@ export default function POSView() {
           productId: i.product.id || i.product.barcode,
           name: i.product.name,
           barcode: i.product.barcode || i.product.id || '',
+          subsidiary: i.product.subsidiary || 'JAM Beauty Store',
           pricingMode: i.pricingMode,
           quantity: i.quantity,
           unitPrice: i.unitPrice,
           discountPct: i.discountPct || 0,
           total: i.total,
         })),
+        subsidiaries: Array.from(new Set(cartItems.map(i => i.product.subsidiary || 'JAM Beauty Store'))),
         subtotal,
         orderDiscount: orderDiscountAmount,
         orderDiscountType,
@@ -355,14 +357,16 @@ export default function POSView() {
 
       const docRef = await addDoc(collection(db, 'sales'), saleData);
 
-      // Decrement showroom quantity in inventory
+      // Decrement showroom quantity in inventory (and matching cap count for Packaging Pro sets)
       for (const item of cartItems) {
         try {
           const pId = item.product.id || item.product.barcode;
           if (pId) {
-            await updateDoc(doc(db, 'products', pId), {
-              showroomQty: increment(-item.quantity),
-            });
+            const updates = { showroomQty: increment(-item.quantity) };
+            if (item.product.subsidiary === 'JAM Packaging Pro' && item.product.includesMatchingCap && item.product.capQty != null) {
+              updates.capQty = increment(-item.quantity);
+            }
+            await updateDoc(doc(db, 'products', pId), updates);
           }
         } catch (err) {
           console.warn('Could not decrement product qty:', err);

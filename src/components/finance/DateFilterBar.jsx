@@ -27,6 +27,19 @@ export function getItemDate(item) {
   return null;
 }
 
+export function getOperationalCycleRange(refDate = new Date()) {
+  const target = new Date(refDate);
+  let start, end;
+  if (target.getDate() >= 26) {
+    start = new Date(target.getFullYear(), target.getMonth(), 26, 0, 0, 0, 0);
+    end = new Date(target.getFullYear(), target.getMonth() + 1, 25, 23, 59, 59, 999);
+  } else {
+    start = new Date(target.getFullYear(), target.getMonth() - 1, 26, 0, 0, 0, 0);
+    end = new Date(target.getFullYear(), target.getMonth(), 25, 23, 59, 59, 999);
+  }
+  return { start, end };
+}
+
 export function filterItemsByPeriod(items, mode, refDate = new Date(), customFrom = '', customTo = '') {
   if (!Array.isArray(items)) return [];
   if (mode === 'all') return items;
@@ -70,11 +83,10 @@ export function filterItemsByPeriod(items, mode, refDate = new Date(), customFro
   }
 
   if (mode === 'month') {
+    const { start, end } = getOperationalCycleRange(target);
     return items.filter(item => {
       const d = getItemDate(item);
-      return d &&
-        d.getFullYear() === target.getFullYear() &&
-        d.getMonth() === target.getMonth();
+      return d && d >= start && d <= end;
     });
   }
 
@@ -127,9 +139,9 @@ export function getPeriodFormattedLabel(mode, selectedDate = new Date(), customF
   }
 
   if (mode === 'month') {
-    const isThisMonth = selectedDate.getMonth() === now.getMonth() && selectedDate.getFullYear() === now.getFullYear();
-    const prefix = isThisMonth ? 'This Month' : 'Month';
-    return `${prefix} : ${selectedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
+    const { start, end } = getOperationalCycleRange(selectedDate);
+    const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return `Cycle: ${fmt(start)} – ${fmt(end)}, ${end.getFullYear()}`;
   }
 
   if (mode === 'all') {

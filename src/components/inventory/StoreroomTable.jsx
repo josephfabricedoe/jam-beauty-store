@@ -4,7 +4,7 @@ import { db } from '../../firebase/config';
 import { useCurrency } from '../../hooks/useCurrency';
 import { ArrowRight, Boxes } from 'lucide-react';
 
-export default function StoreroomTable({ onTransferClick, onRestockClick }) {
+export default function StoreroomTable({ onTransferClick, onRestockClick, subsidiaryFilter = 'All' }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const { format } = useCurrency();
@@ -16,6 +16,11 @@ export default function StoreroomTable({ onTransferClick, onRestockClick }) {
     });
     return unsub;
   }, []);
+
+  const visibleProducts = products.filter(p => {
+    if (subsidiaryFilter === 'All') return true;
+    return (p.subsidiary || 'JAM Beauty Store') === subsidiaryFilter;
+  });
 
   if (loading) return <div className="text-slate-500 text-sm p-4">Loading...</div>;
 
@@ -31,7 +36,7 @@ export default function StoreroomTable({ onTransferClick, onRestockClick }) {
           </tr>
         </thead>
         <tbody>
-          {products.map(p => (
+          {visibleProducts.map(p => (
             <tr key={p.id} className="border-b border-slate-800 hover:bg-slate-800/50 transition-colors">
               <td className="px-3 py-2">
                 <div className="font-medium text-white">{p.name}</div>

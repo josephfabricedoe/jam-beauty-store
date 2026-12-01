@@ -13,7 +13,7 @@ import { downloadCSV } from '../../utils/exportCsv';
 
 const ALL_CATEGORIES = ['All', 'Perfume', 'Cosmetics', 'Skincare', 'Haircare', 'Accessories', 'Body Care', 'Other'];
 
-export default function ShowroomTable({ onRestockClick }) {
+export default function ShowroomTable({ onRestockClick, subsidiaryFilter = 'All' }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editProduct, setEditProduct] = useState(null);
@@ -72,8 +72,11 @@ export default function ShowroomTable({ onRestockClick }) {
     }));
   };
 
-  // Filtered products by search and category
+  // Filtered products by subsidiary, search and category
   const filteredProducts = products.filter(p => {
+    const prodSub = p.subsidiary || 'JAM Beauty Store';
+    if (subsidiaryFilter !== 'All' && prodSub !== subsidiaryFilter) return false;
+
     const matchesCat = selectedCategory === 'All' || (p.category || 'Other') === selectedCategory;
     if (!matchesCat) return false;
 

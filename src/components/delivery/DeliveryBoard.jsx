@@ -5,28 +5,46 @@ import {
 } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useCurrency } from '../../hooks/useCurrency';
+import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../hooks/useAuth';
 import Modal from '../shared/Modal';
-import { PlusCircle, Truck, MapPin, Phone, Clock, DollarSign, CheckCircle2, AlertCircle, Download, Lock } from 'lucide-react';
+import { PlusCircle, Truck, MapPin, Phone, Clock, DollarSign, CheckCircle2, AlertCircle, Download, Lock, Wallet } from 'lucide-react';
 import { downloadCSV } from '../../utils/exportCsv';
 
+const DELIVERY_ZONES = [
+  { id: 'Zone A — Nearby / SKD',               feeLrd: 400 },
+  { id: 'Zone B — Sinkor / Central Monrovia',  feeLrd: 600 },
+  { id: 'Zone C — Paynesville / Congo Town',   feeLrd: 800 },
+  { id: 'Zone D — Bushrod / Outskirts',        feeLrd: 1000 },
+  { id: 'Custom Zone',                         feeLrd: 0 },
+];
+
+export function calcDeliveryCommissionLrd(feeLrd) {
+  const fee = Number(feeLrd) || 0;
+  if (fee <= 200) return 0;
+  return Number((0.20 * (fee - 200)).toFixed(2));
+}
+
 const STATUS_STYLES = {
-  Pending: 'bg-yellow-900/50 text-yellow-400 border-yellow-700/50',
-  Paid:    'bg-green-900/50  text-green-400  border-green-700/50',
-  MoMo:   'bg-blue-900/50   text-blue-400   border-blue-700/50',
-  COD:     'bg-amber-900/50  text-amber-400  border-amber-700/50',
+  Pending:   'bg-yellow-50 text-yellow-800 border-yellow-300',
+  Paid:      'bg-emerald-50 text-emerald-800 border-emerald-300',
+  MoMo:      'bg-blue-50 text-blue-800 border-blue-300',
+  COD:       'bg-amber-50 text-amber-800 border-amber-300',
+  Completed: 'bg-emerald-100 text-emerald-900 border-emerald-400',
 };
 
 const EMPTY_FORM = {
   customer: '',
   destination: '',
+  deliveryZone: DELIVERY_ZONES[0].id,
+  feeLrd: String(DELIVERY_ZONES[0].feeLrd),
   riderId: '',
   contact: '',
   charge: '',
   productCost: '',
   paymentStatus: 'COD',
   pickupTime: '',
-  returnTime: '', // Left open initially
+  returnTime: '',
   note: '',
 };
 
@@ -45,9 +63,12 @@ export default function DeliveryBoard() {
 
   // Return time input state
   const [customReturnTime, setCustomReturnTime] = useState('');
+  const [payoutModalOpen, setPayoutModalOpen] = useState(false);
 
   const { format } = useCurrency();
+  const { exchangeRate } = useApp();
   const { currentUser, userProfile } = useAuth();
+  const rate = exchangeRate || 197;
 
   useEffect(() => {
     const q = query(collection(db, 'deliveries'), orderBy('timestamp', 'desc'));
@@ -61,20 +82,30 @@ export default function DeliveryBoard() {
 
   const handleAdd = async (e) => {
     e.preventDefault();
+    const feeLrdNum = parseFloat(form.feeLrd) || 0;
+    if (feeLrdNum <= 0) {
+      alert('Every delivery requires a paid delivery fee greater than 0 LRD.');
+      return;
+    }
+
     setSaving(true);
     try {
-      const chargeNum = parseFloat(form.charge) || 0;
+      const chargeNum = Number((feeLrdNum / rate).toFixed(2));
       const productCostNum = parseFloat(form.productCost) || 0;
+      const commissionLrd = calcDeliveryCommissionLrd(feeLrdNum);
 
       await addDoc(collection(db, 'deliveries'), {
         ...form,
+        deliveryZone: form.deliveryZone || DELIVERY_ZONES[0].id,
+        feeLrd: feeLrdNum,
         charge: chargeNum,
+        commissionLrd,
         productCost: productCostNum,
         totalExpectedCash: form.paymentStatus === 'COD' ? (chargeNum + productCostNum) : chargeNum,
         cashConfirmed: false,
         cashConfirmedBy: '',
         cashCollectedAmount: 0,
-        returnTime: form.returnTime || '', // left open for rider
+        returnTime: form.returnTime || '',
         timestamp: serverTimestamp(),
       });
 
@@ -203,14 +234,23 @@ export default function DeliveryBoard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setPayoutModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-xs"
+          >
+            <Wallet className="w-3.5 h-3.5" />
+            <span>Saturday 6:00 PM Payout</span>
+          </button>
+
           <button
             type="button"
             onClick={handleExportCSV}
             className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-[#efaa9b]/60 text-slate-300 hover:text-white rounded-xl text-xs font-semibold transition-colors"
           >
             <Download className="w-3.5 h-3.5 text-[#efaa9b]" />
-            <span>Export Deliveries (CSV)</span>
+            <span>Export CSV</span>
           </button>
 
           <button
@@ -250,10 +290,10 @@ export default function DeliveryBoard() {
                   <select
                     value={d.paymentStatus || 'COD'}
                     onChange={e => updateStatus(d.id, e.target.value)}
-                    className={`text-xs font-semibold px-2 py-1 rounded-lg border bg-transparent focus:outline-none cursor-pointer flex-shrink-0 ${STATUS_STYLES[d.paymentStatus] || STATUS_STYLES.COD}`}
+                    className={`text-xs font-bold px-2 py-1 rounded-lg border focus:outline-none cursor-pointer flex-shrink-0 ${STATUS_STYLES[d.paymentStatus] || STATUS_STYLES.COD}`}
                   >
-                    {['Pending', 'Paid', 'MoMo', 'COD'].map(s => (
-                      <option key={s} value={s} className="bg-slate-800 text-white">{s}</option>
+                    {['Pending', 'COD', 'Paid', 'MoMo', 'Completed'].map(s => (
+                      <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
                 </div>
@@ -423,17 +463,39 @@ export default function DeliveryBoard() {
               />
             </div>
             <div>
-              <label className="text-xs text-slate-400 mb-1 block">Delivery Fee ($)</label>
+              <label className="text-xs text-slate-400 mb-1 block font-semibold">Delivery Zone *</label>
+              <select
+                required
+                value={form.deliveryZone}
+                onChange={e => {
+                  const z = DELIVERY_ZONES.find(item => item.id === e.target.value);
+                  setF('deliveryZone', e.target.value);
+                  if (z && z.feeLrd > 0) setF('feeLrd', String(z.feeLrd));
+                }}
+                className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-400"
+              >
+                {DELIVERY_ZONES.map(z => (
+                  <option key={z.id} value={z.id}>
+                    {z.feeLrd > 0 ? `${z.id} (${z.feeLrd} LRD)` : z.id}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-slate-400 mb-1 block font-semibold">Delivery Fee (LRD, &gt; 0) *</label>
               <input
                 type="number"
-                step="0.01"
-                min="0"
+                step="50"
+                min="50"
                 required
-                value={form.charge}
-                onChange={e => setF('charge', e.target.value)}
-                placeholder="3.00"
-                className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-400"
+                value={form.feeLrd}
+                onChange={e => setF('feeLrd', e.target.value)}
+                placeholder="400"
+                className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm font-bold focus:outline-none focus:border-rose-400"
               />
+              <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                Rider Commission: {calcDeliveryCommissionLrd(form.feeLrd).toLocaleString()} LRD
+              </p>
             </div>
             <div>
               <label className="text-xs text-slate-400 mb-1 block">Product Cost to Collect ($)</label>
@@ -613,6 +675,93 @@ export default function DeliveryBoard() {
           </form>
         </Modal>
       )}
+
+      {/* Saturday 6:00 PM Weekly Delivery Payout Modal */}
+      {payoutModalOpen && (() => {
+        const now = new Date();
+        const startOfWeek = new Date(now);
+        const day = startOfWeek.getDay();
+        const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1); // Monday
+        startOfWeek.setDate(diff);
+        startOfWeek.setHours(0, 0, 0, 0);
+
+        const weeklyCompleted = deliveries.filter(d => {
+          const isCompleted = d.paymentStatus === 'Completed' || d.paymentStatus === 'Paid' || d.cashConfirmed;
+          if (!isCompleted) return false;
+          const ts = d.timestamp?.toDate ? d.timestamp.toDate() : (d.timestamp ? new Date(d.timestamp) : null);
+          return ts && ts >= startOfWeek;
+        });
+
+        let totalFeesLrd = 0;
+        let totalCommissionLrd = 0;
+        const byRider = {};
+
+        weeklyCompleted.forEach(d => {
+          const feeLrd = d.feeLrd != null ? Number(d.feeLrd) : Math.round((Number(d.charge) || 0) * rate);
+          const comm = calcDeliveryCommissionLrd(feeLrd);
+          totalFeesLrd += feeLrd;
+          totalCommissionLrd += comm;
+          const rider = (d.riderId || 'Unassigned').trim() || 'Unassigned';
+          if (!byRider[rider]) byRider[rider] = { count: 0, feesLrd: 0, commissionLrd: 0 };
+          byRider[rider].count += 1;
+          byRider[rider].feesLrd += feeLrd;
+          byRider[rider].commissionLrd += comm;
+        });
+
+        return (
+          <Modal
+            isOpen={true}
+            onClose={() => setPayoutModalOpen(false)}
+            title="Saturday 6:00 PM Delivery Payout"
+            footer={
+              <button
+                type="button"
+                onClick={() => setPayoutModalOpen(false)}
+                className="w-full py-2.5 bg-[#efaa9b] text-[#45150b] rounded-xl text-xs font-bold"
+              >
+                Close
+              </button>
+            }
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="bg-stone-50 border border-stone-200 rounded-xl p-3">
+                  <span className="text-[10px] uppercase font-bold text-stone-500 block">Deliveries</span>
+                  <span className="text-xl font-extrabold text-stone-900">{weeklyCompleted.length}</span>
+                </div>
+                <div className="bg-stone-50 border border-stone-200 rounded-xl p-3">
+                  <span className="text-[10px] uppercase font-bold text-stone-500 block">Fees Collected</span>
+                  <span className="text-sm font-extrabold text-stone-900">{Math.round(totalFeesLrd).toLocaleString()} LRD</span>
+                  <span className="text-[11px] text-stone-500 block">${(totalFeesLrd / rate).toFixed(2)}</span>
+                </div>
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                  <span className="text-[10px] uppercase font-bold text-emerald-700 block">Commission Owed</span>
+                  <span className="text-base font-extrabold text-emerald-800">{Math.round(totalCommissionLrd).toLocaleString()} LRD</span>
+                </div>
+              </div>
+
+              {Object.keys(byRider).length > 0 ? (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500">By Rider (This Week)</h4>
+                  {Object.entries(byRider).map(([rider, stats]) => (
+                    <div key={rider} className="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs">
+                      <div>
+                        <p className="font-bold text-stone-900">{rider}</p>
+                        <p className="text-stone-500">{stats.count} completed · {Math.round(stats.feesLrd).toLocaleString()} LRD fees</p>
+                      </div>
+                      <span className="font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                        {Math.round(stats.commissionLrd).toLocaleString()} LRD
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-stone-500 text-center py-4">No completed deliveries recorded this week yet.</p>
+              )}
+            </div>
+          </Modal>
+        );
+      })()}
     </div>
   );
 }
