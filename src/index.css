@@ -40,19 +40,44 @@
   color: #1c1917 !important;
 }
 
-/* Primary page & dark container surfaces -> soft warm stone */
-.jam-admin-theme :not(.keep-dark) :where(.bg-slate-950, .bg-slate-950\/40, .bg-slate-950\/50, .bg-slate-950\/60, .bg-slate-950\/80, .bg-slate-900, .bg-slate-900\/95, .bg-slate-900\/90, .bg-slate-900\/80, .bg-slate-900\/60, .bg-slate-900\/50) {
+/* Primary page & dark container surfaces -> soft warm stone (catches ALL opacity variants!) */
+.jam-admin-theme :not(.keep-dark) :where([class*="bg-slate-950"], [class*="bg-slate-900"], [class*="bg-gray-900"]) {
   background-color: #f6f4f0;
 }
 
-/* Card & modal surfaces -> pure crisp white */
-.jam-admin-theme :not(.keep-dark) :where(.bg-slate-800, .bg-slate-800\/95, .bg-slate-800\/80, .bg-slate-800\/70, .bg-slate-800\/60, .bg-slate-800\/50, .bg-slate-800\/40, .bg-slate-800\/30) {
+/* Card & modal surfaces -> pure crisp white (catches ALL opacity variants!) */
+.jam-admin-theme :not(.keep-dark) :where([class*="bg-slate-800"], [class*="bg-gray-800"]) {
   background-color: #ffffff;
 }
 
 /* Secondary pills, inputs, subtle surfaces -> warm light sand */
-.jam-admin-theme :not(.keep-dark) :where(.bg-slate-700, .bg-slate-700\/80, .bg-slate-700\/60, .bg-slate-700\/50, .bg-slate-700\/40) {
+.jam-admin-theme :not(.keep-dark) :where([class*="bg-slate-700"], [class*="bg-slate-600"]) {
   background-color: #f2efea;
+}
+
+/* Override dark gradient cards (e.g. Finance Stock Value / Cost cards) to crisp light tinted cards */
+.jam-admin-theme :not(.keep-dark) :where([class*="from-indigo-950"], [class*="from-indigo-900"], [class*="from-blue-950"], [class*="from-purple-950"]) {
+  background-image: linear-gradient(135deg, #eef2ff 0%, #ffffff 100%);
+  background-color: #ffffff;
+}
+.jam-admin-theme :not(.keep-dark) :where([class*="from-amber-950"], [class*="from-amber-900"], [class*="from-orange-950"]) {
+  background-image: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+  background-color: #ffffff;
+}
+.jam-admin-theme :not(.keep-dark) :where([class*="from-emerald-950"], [class*="from-emerald-900"], [class*="from-green-950"]) {
+  background-image: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+  background-color: #ffffff;
+}
+.jam-admin-theme :not(.keep-dark) :where([class*="from-rose-950"], [class*="from-red-950"], [class*="from-slate-900"], [class*="from-slate-800"]) {
+  background-image: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%);
+  background-color: #ffffff;
+}
+
+/* Ensure sticky table headers are always solid crisp sand so scrolled rows never bleed through */
+.jam-admin-theme thead,
+.jam-admin-theme thead th {
+  background-color: #f2efea !important;
+  color: #44403c !important;
 }
 
 .jam-admin-theme :not(.keep-dark) :where(.hover\:bg-slate-800:hover, .hover\:bg-slate-700:hover, .hover\:bg-slate-600:hover) {
@@ -60,7 +85,7 @@
 }
 
 /* Clean high-visibility borders */
-.jam-admin-theme :not(.keep-dark) :where(.border-slate-800, .border-slate-700, .border-slate-700\/80, .border-slate-700\/60, .border-slate-700\/50, .border-slate-600) {
+.jam-admin-theme :not(.keep-dark) :where([class*="border-slate-800"], [class*="border-slate-700"], [class*="border-slate-600"]) {
   border-color: #e5e0d8;
 }
 

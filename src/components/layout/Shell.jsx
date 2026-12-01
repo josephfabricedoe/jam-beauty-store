@@ -6,6 +6,7 @@ import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import CurrencyToggle from '../shared/CurrencyToggle';
 import NotificationBell from '../shared/NotificationBell';
+import FontSizeSlider from '../shared/FontSizeSlider';
 import POSView from '../pos/POSView';
 import InventoryView from '../inventory/InventoryView';
 import SuppliersView from '../suppliers/SuppliersView';
@@ -73,7 +74,7 @@ const ALL_MOBILE_MODULES = [
 ];
 
 export default function Shell({ onGoToCatalog }) {
-  const { activeModule, setActiveModule } = useApp();
+  const { activeModule, setActiveModule, fontSizePx } = useApp();
   const { 
     userProfile, 
     signOut, 
@@ -83,6 +84,14 @@ export default function Shell({ onGoToCatalog }) {
     terminalStaff 
   } = useAuth();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  // Apply staff-selected font size to the management interface
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${fontSizePx}px`;
+    return () => {
+      document.documentElement.style.fontSize = '';
+    };
+  }, [fontSizePx]);
 
   const userRole = normalizeRole(userProfile?.role);
   const roleDef = ROLE_DEFINITIONS[userRole] || ROLE_DEFINITIONS.cashier;
@@ -245,7 +254,8 @@ export default function Shell({ onGoToCatalog }) {
               })}
             </div>
 
-            <div className="pt-3 border-t border-slate-800 space-y-2">
+            <div className="pt-3 border-t border-stone-200 space-y-2.5">
+              <FontSizeSlider compact />
               <div className="flex items-center gap-2 px-2 py-1">
                 <div className="w-7 h-7 rounded-full bg-gradient-to-br from-rose-400 to-amber-400 flex items-center justify-center font-bold text-xs text-white">
                   {(userProfile?.displayName || userProfile?.email || 'U')[0].toUpperCase()}

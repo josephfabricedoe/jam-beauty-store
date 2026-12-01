@@ -612,38 +612,38 @@ export default function POSView() {
                   >
                     {/* Thumbnail photo */}
                     {p.imageUrl ? (
-                      <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-700 bg-slate-900/90 p-0.5 flex-shrink-0 shadow-sm">
+                      <div className="w-14 h-14 rounded-xl overflow-hidden border border-stone-200 bg-white p-0.5 flex-shrink-0 shadow-2xs">
                         <img src={p.imageUrl} alt={p.name} className="w-full h-full object-contain rounded-lg group-hover:scale-105 transition-transform" />
                       </div>
                     ) : (
-                      <div className="w-12 h-12 rounded-lg border border-slate-700 bg-slate-900/80 flex items-center justify-center flex-shrink-0 text-[#efaa9b] font-bold text-xs shadow-inner">
+                      <div className="w-14 h-14 rounded-xl border border-stone-200 bg-stone-100 flex items-center justify-center flex-shrink-0 text-[#9a4536] font-extrabold text-base">
                         {(p.name || 'P')[0].toUpperCase()}
                       </div>
                     )}
 
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-white text-xs truncate group-hover:text-[#efaa9b] transition-colors">
+                      <p className="font-bold text-stone-900 text-sm leading-snug line-clamp-2 group-hover:text-[#9a4536] transition-colors">
                         {p.name}
                       </p>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-400">
-                        <span className="bg-slate-700/80 text-slate-300 px-1.5 py-0.2 rounded font-medium truncate max-w-[110px]">
+                      <div className="flex items-center gap-1.5 mt-1 text-xs text-stone-500">
+                        <span className="bg-stone-100 text-stone-700 px-1.5 py-0.5 rounded font-semibold truncate max-w-[120px]">
                           {p.category || 'Beauty'}
                         </span>
                         {p.barcode && (
-                          <span className="font-mono text-slate-500 truncate">{p.barcode}</span>
+                          <span className="font-mono text-stone-500 truncate">{p.barcode}</span>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-700/40">
-                        <span className="text-rose-300 font-bold text-xs">
+                      <div className="flex items-center justify-between mt-1.5 pt-1.5 border-t border-stone-200/80">
+                        <span className="text-[#9a4536] font-extrabold text-sm">
                           {format(p.retailPrice)}
                         </span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
+                        <span className={`text-xs px-2 py-0.5 rounded-md font-bold ${
                           inStock
-                            ? 'bg-emerald-950/50 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-slate-800 text-slate-500 border border-slate-700'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-stone-100 text-stone-500 border border-stone-200'
                         }`}>
-                          {inStock ? `${p.showroomQty} in stock` : 'Order req'}
+                          {inStock ? `${p.showroomQty} left` : 'Out'}
                         </span>
                       </div>
                     </div>

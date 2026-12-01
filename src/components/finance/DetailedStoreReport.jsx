@@ -540,8 +540,8 @@ export default function DetailedStoreReport({
               <p className="text-2xl font-black text-white mt-1">
                 {format(totalStockValue)}
               </p>
-              <p className="text-xs text-indigo-200/70 mt-0.5">
-                {totalStockUnits.toLocaleString()} units · Click for per-item retail values
+              <p className="text-xs text-indigo-700 font-medium mt-0.5">
+                {totalStockUnits.toLocaleString()} units
               </p>
             </div>
             <ArrowIcon className="w-5 h-5 text-indigo-400 group-hover:text-white transition-colors flex-shrink-0" />
@@ -566,8 +566,8 @@ export default function DetailedStoreReport({
               <p className="text-2xl font-black text-white mt-1">
                 {format(totalStockCost)}
               </p>
-              <p className="text-xs text-amber-200/70 mt-0.5">
-                +{format(potentialStockProfit)} potential profit ({potentialStockMargin}%)
+              <p className="text-xs text-amber-800 font-medium mt-0.5">
+                +{format(potentialStockProfit)} profit ({potentialStockMargin}%)
               </p>
             </div>
             <ArrowIcon className="w-5 h-5 text-amber-400 group-hover:text-white transition-colors flex-shrink-0" />

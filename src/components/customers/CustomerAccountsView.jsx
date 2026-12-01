@@ -579,7 +579,7 @@ export default function CustomerAccountsView() {
             <Users className="w-5 h-5 text-[#efaa9b]" />
             <span>Customers & VIP Accounts</span>
           </h2>
-          <p className="text-xs text-slate-400">Client credit tracking, linked sales history & receipt archive</p>
+          <h2 className="text-lg font-bold text-stone-900">Customers & VIP</h2>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">

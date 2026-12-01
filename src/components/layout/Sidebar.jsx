@@ -18,6 +18,7 @@ import {
   Lock
 } from 'lucide-react';
 import { canAccessModule, normalizeRole, ROLE_DEFINITIONS } from '../../utils/rbac';
+import FontSizeSlider from '../shared/FontSizeSlider';
 
 const NAV_ITEMS = [
   { id: 'pos',        label: 'Point of Sale',          icon: ShoppingCart },
@@ -98,7 +99,8 @@ export default function Sidebar() {
       </nav>
 
       {/* Bottom navigation */}
-      <div className="p-2 border-t border-slate-800 space-y-1">
+      <div className="p-2 border-t border-stone-200 space-y-1.5">
+        {isSidebarOpen && <FontSizeSlider compact />}
         {bottomFiltered.map(item => (
           <NavButton
             key={item.id}

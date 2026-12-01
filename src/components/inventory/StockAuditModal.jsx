@@ -453,10 +453,10 @@ export default function StockAuditModal({ isOpen, onClose }) {
                 <thead className="bg-slate-800/90 text-slate-400 font-semibold uppercase tracking-wider sticky top-0 z-10 border-b border-slate-800">
                   <tr>
                     <th className="px-3.5 py-2.5">Product</th>
-                    <th className="px-2.5 py-2.5 text-center">Expected ({auditLocation})</th>
-                    <th className="px-2.5 py-2.5 text-center">Physical Count</th>
-                    <th className="px-2.5 py-2.5 text-center">Variance</th>
-                    <th className="px-3 py-2.5">Discrepancy Reason (If Variance)</th>
+                    <th className="px-2.5 py-2.5 text-center">Expected</th>
+                    <th className="px-2.5 py-2.5 text-center">Count</th>
+                    <th className="px-2.5 py-2.5 text-center">Diff</th>
+                    <th className="px-3 py-2.5">Reason</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">

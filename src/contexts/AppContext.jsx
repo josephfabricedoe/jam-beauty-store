@@ -11,6 +11,21 @@ export function AppProvider({ children }) {
   const [exchangeRate, setExchangeRate] = useState(197);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [storeSettings, setStoreSettings] = useState({ storeName: 'JAM Beauty Store', address: '', phone: '' });
+  const [fontSizePx, setFontSizePxState] = useState(() => {
+    try {
+      const saved = parseInt(localStorage.getItem('jam_admin_font_px'), 10);
+      if (saved >= 15 && saved <= 22) return saved;
+    } catch {}
+    return 17; // Comfortable readable default for store staff
+  });
+
+  const setFontSizePx = (val) => {
+    const clamped = Math.max(15, Math.min(22, Number(val) || 17));
+    setFontSizePxState(clamped);
+    try {
+      localStorage.setItem('jam_admin_font_px', String(clamped));
+    } catch {}
+  };
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -44,6 +59,7 @@ export function AppProvider({ children }) {
       exchangeRate, updateExchangeRate,
       isSidebarOpen, toggleSidebar,
       storeSettings,
+      fontSizePx, setFontSizePx,
     }}>
       {children}
     </AppContext.Provider>

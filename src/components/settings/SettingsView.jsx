@@ -4,6 +4,7 @@ import StoreInfoForm from './StoreInfoForm';
 import WebsiteCmsForm from './WebsiteCmsForm';
 import CategoryTabsManager from './CategoryTabsManager';
 import FactoryResetModal from './FactoryResetModal';
+import FontSizeSlider from '../shared/FontSizeSlider';
 import { Settings, Globe, Store, Receipt, ShieldAlert, Trash2, Database, Layers } from 'lucide-react';
 
 export default function SettingsView() {
@@ -76,6 +77,9 @@ export default function SettingsView() {
           </button>
         </div>
       </div>
+
+      {/* Display Text Size Control */}
+      <FontSizeSlider />
 
       {activeTab === 'categories' && (
         <div className="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 shadow-xl">
