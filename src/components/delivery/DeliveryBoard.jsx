@@ -21,8 +21,8 @@ const DELIVERY_ZONES = [
 
 export function calcDeliveryCommissionLrd(feeLrd) {
   const fee = Number(feeLrd) || 0;
-  if (fee <= 200) return 0;
-  return Number((0.20 * (fee - 200)).toFixed(2));
+  if (fee <= 0) return 0;
+  return Number((fee * 0.20).toFixed(2));
 }
 
 const STATUS_STYLES = {
@@ -701,11 +701,15 @@ export default function DeliveryBoard() {
           const comm = calcDeliveryCommissionLrd(feeLrd);
           totalFeesLrd += feeLrd;
           totalCommissionLrd += comm;
-          const rider = (d.riderId || 'Unassigned').trim() || 'Unassigned';
-          if (!byRider[rider]) byRider[rider] = { count: 0, feesLrd: 0, commissionLrd: 0 };
-          byRider[rider].count += 1;
-          byRider[rider].feesLrd += feeLrd;
-          byRider[rider].commissionLrd += comm;
+          const rawRider = (d.riderId || 'Unassigned').trim() || 'Unassigned';
+          const riderKey = rawRider.toLowerCase();
+          if (!byRider[riderKey]) {
+            const displayName = rawRider.charAt(0).toUpperCase() + rawRider.slice(1).toLowerCase();
+            byRider[riderKey] = { name: displayName, count: 0, feesLrd: 0, commissionLrd: 0 };
+          }
+          byRider[riderKey].count += 1;
+          byRider[riderKey].feesLrd += feeLrd;
+          byRider[riderKey].commissionLrd += comm;
         });
 
         return (
@@ -743,10 +747,10 @@ export default function DeliveryBoard() {
               {Object.keys(byRider).length > 0 ? (
                 <div className="space-y-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500">By Rider (This Week)</h4>
-                  {Object.entries(byRider).map(([rider, stats]) => (
-                    <div key={rider} className="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs">
+                  {Object.entries(byRider).map(([key, stats]) => (
+                    <div key={key} className="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs">
                       <div>
-                        <p className="font-bold text-stone-900">{rider}</p>
+                        <p className="font-bold text-stone-900">{stats.name}</p>
                         <p className="text-stone-500">{stats.count} completed · {Math.round(stats.feesLrd).toLocaleString()} LRD fees</p>
                       </div>
                       <span className="font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">

@@ -1,16 +1,39 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import StoreInfoForm from './StoreInfoForm';
 import WebsiteCmsForm from './WebsiteCmsForm';
 import CategoryTabsManager from './CategoryTabsManager';
 import FactoryResetModal from './FactoryResetModal';
 import FontSizeSlider from '../shared/FontSizeSlider';
-import { Settings, Globe, Store, Receipt, ShieldAlert, Trash2, Database, Layers } from 'lucide-react';
+import { Settings, Globe, Store, ShieldAlert, Trash2, Layers, DollarSign, Check } from 'lucide-react';
 
 export default function SettingsView() {
-  const { storeSettings } = useApp();
+  const { storeSettings, exchangeRate, updateExchangeRate } = useApp();
   const [activeTab, setActiveTab] = useState('categories'); // 'categories' | 'website' | 'store' | 'system'
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [rateInput, setRateInput] = useState(String(exchangeRate || 197));
+  const [savingRate, setSavingRate] = useState(false);
+  const [rateSaved, setRateSaved] = useState(false);
+
+  useEffect(() => {
+    if (exchangeRate) setRateInput(String(exchangeRate));
+  }, [exchangeRate]);
+
+  const handleQuickRateSave = async (e) => {
+    e.preventDefault();
+    const num = parseFloat(rateInput);
+    if (isNaN(num) || num <= 0) return;
+    setSavingRate(true);
+    try {
+      await updateExchangeRate(num);
+      setRateSaved(true);
+      setTimeout(() => setRateSaved(false), 2500);
+    } catch (err) {
+      alert('Failed to update rate: ' + err.message);
+    } finally {
+      setSavingRate(false);
+    }
+  };
 
   return (
     <div className="p-4 max-w-4xl mx-auto space-y-5">
@@ -78,8 +101,43 @@ export default function SettingsView() {
         </div>
       </div>
 
-      {/* Display Text Size Control */}
-      <FontSizeSlider />
+      {/* Quick Controls: Live USD → LRD Exchange Rate & Text Size */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <form onSubmit={handleQuickRateSave} className="bg-stone-50 border border-stone-200 rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
+              <DollarSign className="w-3.5 h-3.5 text-amber-700" />
+              <span>USD → LRD Exchange Rate</span>
+            </span>
+            {rateSaved && (
+              <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                <Check className="w-3 h-3" /> Saved
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-stone-600 whitespace-nowrap">1 USD =</span>
+            <input
+              type="number"
+              step="0.5"
+              min="1"
+              value={rateInput}
+              onChange={e => setRateInput(e.target.value)}
+              className="flex-1 min-w-0 bg-white border border-stone-300 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-stone-900"
+            />
+            <span className="text-xs font-bold text-stone-600">LRD</span>
+            <button
+              type="submit"
+              disabled={savingRate}
+              className="px-3 py-1.5 bg-[#efaa9b] hover:bg-[#df9487] text-[#45150b] rounded-lg text-xs font-bold whitespace-nowrap transition-colors"
+            >
+              {savingRate ? '...' : 'Update'}
+            </button>
+          </div>
+        </form>
+
+        <FontSizeSlider />
+      </div>
 
       {activeTab === 'categories' && (
         <div className="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 shadow-xl">
