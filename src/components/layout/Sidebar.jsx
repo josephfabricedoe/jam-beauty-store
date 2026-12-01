@@ -38,13 +38,13 @@ function NavButton({ id, label, icon: Icon, active, isOpen, onClick }) {
   return (
     <button
       onClick={() => onClick(id)}
-      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
         active
-          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-          : 'text-slate-400 hover:text-white hover:bg-slate-800'
+          ? 'bg-[#efaa9b]/30 text-[#45150b] border border-[#df9487]/50 font-bold'
+          : 'text-stone-700 hover:text-stone-900 hover:bg-stone-100'
       }`}
     >
-      <Icon className="w-5 h-5 flex-shrink-0" />
+      <Icon className={`w-5 h-5 flex-shrink-0 ${active ? 'text-[#9a4536]' : 'text-stone-500'}`} />
       {isOpen && <span className="truncate">{label}</span>}
     </button>
   );
@@ -60,23 +60,23 @@ export default function Sidebar() {
   const bottomFiltered = BOTTOM_ITEMS.filter(i => canAccessModule(role, i.id));
 
   return (
-    <aside className={`hidden md:flex flex-col bg-slate-900 border-r border-slate-800 transition-all duration-300 ${isSidebarOpen ? 'w-56' : 'w-16'}`}>
+    <aside className={`hidden md:flex flex-col bg-white border-r border-stone-200 transition-all duration-300 ${isSidebarOpen ? 'w-56' : 'w-16'}`}>
       {/* Logo */}
-      <div className="flex items-center gap-2.5 p-4 border-b border-slate-800">
+      <div className="flex items-center gap-2.5 p-4 border-b border-stone-200">
         <img
           src="/jam-logo-blush.jpg"
           alt="JAM Beauty Store"
-          className="flex-shrink-0 w-9 h-9 rounded-full object-cover border border-[#efaa9b]/50 shadow-sm"
+          className="flex-shrink-0 w-9 h-9 rounded-full object-cover border border-[#efaa9b]/60 shadow-sm"
         />
         {isSidebarOpen && (
           <div className="min-w-0">
-            <span className="font-extrabold text-white text-sm tracking-wide block leading-tight">JAM BEAUTY</span>
-            <span className="text-[10px] text-[#efaa9b] font-medium uppercase tracking-wider block">Store System</span>
+            <span className="font-extrabold text-[#45150b] text-sm tracking-wide block leading-tight">JAM BEAUTY</span>
+            <span className="text-[11px] text-stone-500 font-medium block">Management</span>
           </div>
         )}
         <button
           onClick={toggleSidebar}
-          className="ml-auto p-1 rounded-md text-slate-500 hover:text-white hover:bg-slate-800 transition-colors"
+          className="ml-auto p-1 rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors"
         >
           <ChevronLeft className={`w-4 h-4 transition-transform ${!isSidebarOpen ? 'rotate-180' : ''}`} />
         </button>

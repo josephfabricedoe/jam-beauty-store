@@ -34,11 +34,11 @@ import {
 import { downloadCSV } from '../../utils/exportCsv';
 
 const TABS = [
-  { id: 'detailed', label: 'Store Deep Report', icon: Sparkles },
-  { id: 'overview', label: 'Ledger & Inflows',  icon: List },
-  { id: 'charts',   label: 'Visual Charts',     icon: BarChart2 },
-  { id: 'expenses', label: 'Expenses & Restocks', icon: CreditCard },
-  { id: 'import',   label: 'Import Sales',      icon: Upload },
+  { id: 'detailed', label: 'Report',   icon: Sparkles },
+  { id: 'overview', label: 'Ledger',   icon: List },
+  { id: 'charts',   label: 'Charts',   icon: BarChart2 },
+  { id: 'expenses', label: 'Expenses', icon: CreditCard },
+  { id: 'import',   label: 'Import',   icon: Upload },
 ];
 
 export default function FinanceView() {
@@ -209,14 +209,14 @@ export default function FinanceView() {
       )}
 
       {/* 3. Navigation Tabs & Financial Actions */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex gap-1 bg-slate-800 p-1 rounded-xl overflow-x-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex gap-1 bg-white border border-stone-200 p-1 rounded-xl overflow-x-auto no-scrollbar">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                activeTab === id ? 'bg-[#efaa9b] text-[#45150b] font-bold shadow' : 'text-slate-400 hover:text-white'
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
+                activeTab === id ? 'bg-[#efaa9b] text-[#45150b] font-bold shadow-xs' : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -225,14 +225,14 @@ export default function FinanceView() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-2 sm:ml-auto">
           <button
             type="button"
             onClick={handleExportSummaryCSV}
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-[#efaa9b]/60 text-slate-300 hover:text-white rounded-xl text-xs font-semibold transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-[#efaa9b]" />
-            <span>Export Statement (CSV)</span>
+            <Download className="w-3.5 h-3.5 text-[#9a4536]" />
+            <span>Export CSV</span>
           </button>
 
           <CashReconciliation

@@ -489,8 +489,8 @@ export default function POSView() {
             </div>
           </div>
 
-          {/* Primary Category Filter Tabs (Exact match with website categories) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          {/* Primary Category Filter Tabs */}
+          <div className="flex-shrink-0 flex items-center gap-1.5 overflow-x-auto py-1 no-scrollbar">
             {CATEGORIES.map(cat => {
               const count = categoryCounts[cat.id] || 0;
               const isSelected = selectedPosCategory === cat.id;
@@ -539,9 +539,9 @@ export default function POSView() {
             </button>
           </div>
 
-          {/* Subcategory Pills Bar (When specific category is active, e.g. Skincare -> Serum, Face Wash, etc.) */}
+          {/* Subcategory Pills Bar */}
           {selectedPosCategory !== 'All' && availableSubCategories.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar bg-slate-900/60 p-1.5 rounded-xl border border-slate-800">
+            <div className="flex-shrink-0 flex items-center gap-1.5 overflow-x-auto py-1.5 px-2 no-scrollbar bg-stone-100 rounded-xl border border-stone-200">
               <span className="text-[10px] uppercase font-bold text-slate-500 mr-1 flex-shrink-0">
                 Type:
               </span>
@@ -657,19 +657,18 @@ export default function POSView() {
 
       {/* Right: Cart panel */}
       <div className="md:w-1/2 p-4 flex flex-col">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-rose-400" /> Current Cart
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h2 className="text-xs font-bold text-stone-600 uppercase tracking-wide flex items-center gap-1.5 whitespace-nowrap">
+            <ShoppingBag className="w-4 h-4 text-[#9a4536]" /> Cart
           </h2>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setReceiptsHistoryOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs transition-colors text-slate-300 hover:text-white"
-              title="Look up all past sales receipts, credit debts, and dispute archive"
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-stone-100 border border-stone-200 rounded-lg text-xs font-semibold text-stone-700 whitespace-nowrap transition-colors"
             >
-              <Receipt className="w-3.5 h-3.5 text-[#efaa9b]" />
-              <span className="text-[11px]">Past Receipts</span>
+              <Receipt className="w-3.5 h-3.5 text-[#9a4536]" />
+              <span>Receipts</span>
             </button>
             <button
               type="button"
@@ -681,13 +680,10 @@ export default function POSView() {
                   alert(e.message);
                 }
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs transition-colors"
-              title="Connect 58mm Portable Thermal Printer"
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-stone-100 border border-stone-200 rounded-lg text-xs font-semibold text-stone-700 whitespace-nowrap transition-colors"
             >
-              <Bluetooth className={`w-3.5 h-3.5 ${btPrinter ? 'text-emerald-400' : 'text-[#efaa9b]'}`} />
-              <span className="text-[11px] text-slate-300">
-                {btPrinter ? btPrinter : '58mm Printer'}
-              </span>
+              <Bluetooth className={`w-3.5 h-3.5 ${btPrinter ? 'text-emerald-600' : 'text-[#9a4536]'}`} />
+              <span>{btPrinter ? btPrinter : 'Printer'}</span>
             </button>
           </div>
         </div>
@@ -760,14 +756,14 @@ export default function POSView() {
                         type="text"
                         value={newCustomerName}
                         onChange={e => setNewCustomerName(e.target.value)}
-                        placeholder="Customer Name (e.g. Mary)"
+                        placeholder="Customer Name"
                         className="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-rose-400"
                       />
                       <input
                         type="tel"
                         value={newCustomerPhone}
                         onChange={e => setNewCustomerPhone(e.target.value)}
-                        placeholder="WhatsApp / Cell (e.g. 0770000000)"
+                        placeholder="Phone Number"
                         className="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-rose-400"
                       />
                     </div>
@@ -833,7 +829,7 @@ export default function POSView() {
                     step={orderDiscountType === 'percent' ? '1' : '0.5'}
                     value={orderDiscountValue}
                     onChange={e => setOrderDiscountValue(e.target.value)}
-                    placeholder={orderDiscountType === 'percent' ? 'Enter discount % (e.g. 10)' : 'Enter discount $ (e.g. 5.00)'}
+                    placeholder={orderDiscountType === 'percent' ? 'Discount %' : 'Discount $'}
                     className="flex-1 bg-slate-700 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-[#efaa9b]"
                   />
                   {orderDiscountAmount > 0 && (
@@ -923,7 +919,7 @@ export default function POSView() {
                         type="text"
                         value={newCustomerPhone}
                         onChange={e => setNewCustomerPhone(e.target.value)}
-                        placeholder="Customer Phone (e.g. 0770123456)"
+                        placeholder="Customer Phone"
                         className="w-full bg-slate-800 border border-amber-600/60 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-amber-400"
                       />
                       <p className="text-[10px] text-amber-300/80">

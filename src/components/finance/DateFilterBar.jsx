@@ -186,16 +186,16 @@ export default function DateFilterBar({
       </div>
 
       {/* Period Selection Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto">
         {PERIOD_PRESETS.map(p => (
           <button
             key={p.id}
             type="button"
             onClick={() => setPeriodMode(p.id)}
-            className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-all ${
               periodMode === p.id
-                ? 'bg-[#efaa9b] text-[#45150b] font-bold shadow'
-                : 'bg-slate-800/90 text-slate-400 hover:text-white border border-slate-700'
+                ? 'bg-[#efaa9b] text-[#45150b] font-bold shadow-xs'
+                : 'bg-stone-100 text-stone-600 hover:text-stone-900 border border-stone-200'
             }`}
           >
             {p.label}

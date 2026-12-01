@@ -65,24 +65,19 @@ export default function WebsiteCmsForm({ settings }) {
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-700">
-        <div>
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#efaa9b]" />
-            <span>Website & Online Catalog Content Manager</span>
-          </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Everything you edit here updates the live customer website (jambeautystore.com) in real-time.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
+        <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+          <Globe className="w-4 h-4 text-[#9a4536]" />
+          <span>Website Content</span>
+        </h3>
 
         <a
           href="/#catalog"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[#efaa9b] rounded-xl text-xs font-semibold transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 border border-stone-200 text-[#45150b] rounded-xl text-xs font-semibold transition-colors"
         >
-          <span>Preview Live Website</span>
+          <span>Open Website</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>
@@ -136,7 +131,7 @@ export default function WebsiteCmsForm({ settings }) {
               type="text"
               value={storeLocation}
               onChange={e => setStoreLocation(e.target.value)}
-              placeholder="e.g. Center Street, Monrovia, Liberia"
+              placeholder="Store Address"
               required
               className="w-full bg-slate-700/80 border border-slate-600 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-[#efaa9b]"
             />

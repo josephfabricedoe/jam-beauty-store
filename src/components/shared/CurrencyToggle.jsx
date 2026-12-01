@@ -7,12 +7,12 @@ export default function CurrencyToggle() {
   return (
     <button
       onClick={toggleCurrency}
-      title={`Rate: 1 USD = ${exchangeRate} LRD`}
-      className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-700/50 hover:bg-slate-700 rounded-lg text-xs font-semibold transition-colors"
+      title={`1 USD = ${exchangeRate} LRD`}
+      className="flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl text-xs font-bold text-amber-800 transition-colors flex-shrink-0"
     >
-      <DollarSign className="w-3.5 h-3.5 text-amber-400" />
-      <span className="text-amber-300">{currency}</span>
-      <span className="text-slate-500 hidden sm:inline">/ {currency === 'USD' ? 'LRD' : 'USD'}</span>
+      <DollarSign className="w-3.5 h-3.5 text-amber-700" />
+      <span>{currency}</span>
+      <span className="text-amber-600/70 hidden sm:inline">/ {currency === 'USD' ? 'LRD' : 'USD'}</span>
     </button>
   );
 }

@@ -556,7 +556,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
               value={name}
               onChange={e => setName(e.target.value)}
               required
-              placeholder="e.g. Vanilla Lace Body Mist 250ml"
+              placeholder="Product Name"
               className="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400"
             />
           </div>

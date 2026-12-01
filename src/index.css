@@ -3,13 +3,23 @@
 @tailwind utilities;
 
 @layer base {
-  html { font-size: 18px; font-family: 'Inter', system-ui, sans-serif; }
-  body { background-color: #0f172a; color: #f1f5f9; }
+  html {
+    font-size: 15px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (min-width: 768px) {
+    html { font-size: 16px; }
+  }
+  body {
+    background-color: #faf8f5;
+    color: #1c1917;
+  }
   * { box-sizing: border-box; }
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: #1e293b; }
-  ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: #f5f2ed; }
+  ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
 }
 
 @layer utilities {
@@ -19,6 +29,144 @@
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
   .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* ==========================================================================
+   JAM Beauty Store — Clean High-Contrast Light Theme for Management Platform
+   Replaces deep-blue dark surfaces with crisp warm white & readable charcoal
+   ========================================================================== */
+.jam-admin-theme {
+  background-color: #f6f4f0 !important;
+  color: #1c1917 !important;
+}
+
+/* Primary page & dark container surfaces -> soft warm stone */
+.jam-admin-theme :not(.keep-dark) :where(.bg-slate-950, .bg-slate-950\/40, .bg-slate-950\/50, .bg-slate-950\/60, .bg-slate-950\/80, .bg-slate-900, .bg-slate-900\/95, .bg-slate-900\/90, .bg-slate-900\/80, .bg-slate-900\/60, .bg-slate-900\/50) {
+  background-color: #f6f4f0;
+}
+
+/* Card & modal surfaces -> pure crisp white */
+.jam-admin-theme :not(.keep-dark) :where(.bg-slate-800, .bg-slate-800\/95, .bg-slate-800\/80, .bg-slate-800\/70, .bg-slate-800\/60, .bg-slate-800\/50, .bg-slate-800\/40, .bg-slate-800\/30) {
+  background-color: #ffffff;
+}
+
+/* Secondary pills, inputs, subtle surfaces -> warm light sand */
+.jam-admin-theme :not(.keep-dark) :where(.bg-slate-700, .bg-slate-700\/80, .bg-slate-700\/60, .bg-slate-700\/50, .bg-slate-700\/40) {
+  background-color: #f2efea;
+}
+
+.jam-admin-theme :not(.keep-dark) :where(.hover\:bg-slate-800:hover, .hover\:bg-slate-700:hover, .hover\:bg-slate-600:hover) {
+  background-color: #ebe6de;
+}
+
+/* Clean high-visibility borders */
+.jam-admin-theme :not(.keep-dark) :where(.border-slate-800, .border-slate-700, .border-slate-700\/80, .border-slate-700\/60, .border-slate-700\/50, .border-slate-600) {
+  border-color: #e5e0d8;
+}
+
+.jam-admin-theme :not(.keep-dark) :where(.divide-slate-800 > :not([hidden]) ~ :not([hidden]), .divide-slate-700 > :not([hidden]) ~ :not([hidden])) {
+  border-color: #ede9e2;
+}
+
+/* High-contrast readable typography */
+.jam-admin-theme :not(.keep-dark) :where(.text-slate-100, .text-slate-200) {
+  color: #1c1917;
+}
+.jam-admin-theme :not(.keep-dark) .text-slate-300 {
+  color: #3f3a36;
+}
+.jam-admin-theme :not(.keep-dark) .text-slate-400 {
+  color: #57534e;
+}
+.jam-admin-theme :not(.keep-dark) .text-slate-500 {
+  color: #78716c;
+}
+.jam-admin-theme :not(.keep-dark) :where(.hover\:text-white:hover) {
+  color: #1c1917;
+}
+
+/* Convert text-white to dark charcoal UNLESS on solid colored/dark buttons & badges */
+.jam-admin-theme :not(.keep-dark) .text-white:not(
+  [class*="bg-rose-500"],
+  [class*="bg-rose-600"],
+  [class*="bg-red-500"],
+  [class*="bg-red-600"],
+  [class*="bg-emerald-500"],
+  [class*="bg-emerald-600"],
+  [class*="bg-green-500"],
+  [class*="bg-green-600"],
+  [class*="bg-blue-500"],
+  [class*="bg-blue-600"],
+  [class*="bg-indigo-500"],
+  [class*="bg-indigo-600"],
+  [class*="bg-amber-600"],
+  [class*="bg-stone-900"],
+  [class*="bg-[#45150b]"],
+  [class*="bg-black"],
+  [class*="from-emerald-"],
+  [class*="from-rose-"],
+  [class*="from-red-"],
+  [class*="from-blue-"],
+  .keep-white-text
+) {
+  color: #1c1917;
+}
+
+/* Preserve white text inside solid colored buttons/badges */
+.jam-admin-theme :where(
+  [class*="bg-rose-500"],
+  [class*="bg-rose-600"],
+  [class*="bg-red-500"],
+  [class*="bg-red-600"],
+  [class*="bg-emerald-500"],
+  [class*="bg-emerald-600"],
+  [class*="bg-green-600"],
+  [class*="bg-blue-600"],
+  [class*="bg-[#45150b]"],
+  [class*="from-emerald-"]
+) .text-white {
+  color: #ffffff;
+}
+
+/* Accent text readability on light backgrounds */
+.jam-admin-theme :not(.keep-dark) .text-\[\#efaa9b\]:not([class*="bg-[#45150b]"]) {
+  color: #9a4536;
+}
+.jam-admin-theme :not(.keep-dark) :where(.text-amber-300, .text-amber-400) {
+  color: #b45309;
+}
+.jam-admin-theme :not(.keep-dark) :where(.text-emerald-300, .text-emerald-400, .text-green-400) {
+  color: #047857;
+}
+.jam-admin-theme :not(.keep-dark) :where(.text-rose-300, .text-rose-400, .text-red-400) {
+  color: #be123c;
+}
+.jam-admin-theme :not(.keep-dark) :where(.text-blue-300, .text-blue-400, .text-sky-400) {
+  color: #1d4ed8;
+}
+.jam-admin-theme :not(.keep-dark) :where(.text-purple-300, .text-purple-400, .text-indigo-300, .text-indigo-400) {
+  color: #6d28d9;
+}
+
+/* Soft tinted alert/status surfaces on light theme */
+.jam-admin-theme :not(.keep-dark) :where(.bg-red-950\/30, .bg-red-900\/20, .bg-red-900\/30, .bg-rose-900\/20) {
+  background-color: #fff1f2;
+}
+.jam-admin-theme :not(.keep-dark) :where(.bg-amber-950\/20, .bg-amber-950\/40, .bg-amber-900\/20) {
+  background-color: #fffbeb;
+}
+.jam-admin-theme :not(.keep-dark) :where(.bg-emerald-950\/20, .bg-emerald-900\/20) {
+  background-color: #ecfdf5;
+}
+
+/* Crisp form inputs & selects */
+.jam-admin-theme :not(.keep-dark) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: #ffffff;
+  color: #1c1917;
+  border-color: #d6d0c7;
+}
+.jam-admin-theme :not(.keep-dark) :where(input::placeholder, textarea::placeholder) {
+  color: #9c958c;
 }
 
 /* Animated scan line */

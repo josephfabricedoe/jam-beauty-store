@@ -227,7 +227,7 @@ export default function ExpenseForm({ onExpenseLogged }) {
             type="text" 
             value={form.recipient} 
             onChange={e => set('recipient', e.target.value)} 
-            placeholder="e.g. Dubai Cargo Agent, LEC, Landlord" 
+            placeholder="Recipient / Paid To" 
             className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-rose-400" 
           />
         </div>

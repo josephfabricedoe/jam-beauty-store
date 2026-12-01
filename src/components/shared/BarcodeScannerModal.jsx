@@ -615,7 +615,7 @@ export default function BarcodeScannerModal({
           {/* Camera Viewport */}
           <div
             onClick={handleTapToFocus}
-            className="relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden bg-black border border-[#efaa9b]/70 shadow-2xl cursor-crosshair select-none flex items-center justify-center"
+            className="keep-dark relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden bg-black border border-[#efaa9b]/70 shadow-2xl cursor-crosshair select-none flex items-center justify-center"
           >
             {/* Native Video Feed when supported */}
             <video

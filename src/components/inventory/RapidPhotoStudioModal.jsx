@@ -825,7 +825,7 @@ export default function RapidPhotoStudioModal({ isOpen, onClose }) {
                 )}
 
                 {/* Live Camera Viewfinder Box */}
-                <div className="relative w-full aspect-square max-w-sm mx-auto bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-2xl flex items-center justify-center">
+                <div className="keep-dark relative w-full aspect-square max-w-sm mx-auto bg-black rounded-2xl overflow-hidden border-2 border-stone-300 shadow-lg flex items-center justify-center">
                   
                   {cameraError ? (
                     <div className="p-6 text-center space-y-2">

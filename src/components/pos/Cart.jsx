@@ -31,12 +31,11 @@ export default function Cart({ items, onUpdate, onRemove, onCheckout }) {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-48 text-slate-500">
-        <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center mb-3">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+      <div className="flex flex-col items-center justify-center h-32 text-stone-500">
+        <div className="w-11 h-11 rounded-full bg-stone-100 border border-stone-200 flex items-center justify-center mb-2">
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
         </div>
-        <p className="text-sm">Cart is empty</p>
-        <p className="text-xs mt-1">Search or scan a product to add</p>
+        <p className="text-sm font-medium">Cart is empty</p>
       </div>
     );
   }

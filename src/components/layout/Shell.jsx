@@ -49,27 +49,27 @@ const MODULE_VIEWS = {
 };
 
 const MODULE_LABELS = {
-  pos:        'Point of Sale',
-  inventory:  'Inventory Management',
-  suppliers:  'Suppliers & Restocking',
-  marketing:  'WhatsApp Marketing',
-  finance:    'Finance & Reports',
-  customers:  'Customers & VIP Accounts',
-  delivery:   'Delivery Logistics',
-  staff:      'Staff Management',
-  settings:   'Store Settings',
+  pos:        'POS',
+  inventory:  'Inventory',
+  suppliers:  'Suppliers',
+  marketing:  'Marketing',
+  finance:    'Finance',
+  customers:  'Customers',
+  delivery:   'Delivery',
+  staff:      'Staff',
+  settings:   'Settings',
 };
 
 const ALL_MOBILE_MODULES = [
-  { id: 'pos',        label: 'Point of Sale',          icon: ShoppingCart },
-  { id: 'delivery',   label: 'Delivery Logistics',      icon: Truck },
-  { id: 'customers',  label: 'Customers & VIP',         icon: HeartHandshake },
-  { id: 'inventory',  label: 'Inventory Stock',         icon: Package },
-  { id: 'finance',    label: 'Finance & Reports',       icon: BarChart3 },
-  { id: 'marketing',  label: 'WhatsApp Marketing',      icon: MessageCircle },
-  { id: 'suppliers',  label: 'Suppliers & Restock',     icon: Building2 },
-  { id: 'staff',      label: 'Staff Management',        icon: UserCog },
-  { id: 'settings',   label: 'Store Settings',          icon: Settings },
+  { id: 'pos',        label: 'Point of Sale',    icon: ShoppingCart },
+  { id: 'inventory',  label: 'Inventory',        icon: Package },
+  { id: 'finance',    label: 'Finance',          icon: BarChart3 },
+  { id: 'customers',  label: 'Customers & VIP',  icon: HeartHandshake },
+  { id: 'delivery',   label: 'Delivery',         icon: Truck },
+  { id: 'suppliers',  label: 'Suppliers',        icon: Building2 },
+  { id: 'marketing',  label: 'Marketing',        icon: MessageCircle },
+  { id: 'staff',      label: 'Staff',            icon: UserCog },
+  { id: 'settings',   label: 'Settings',         icon: Settings },
 ];
 
 export default function Shell({ onGoToCatalog }) {
@@ -101,14 +101,14 @@ export default function Shell({ onGoToCatalog }) {
   let ActiveView = MODULE_VIEWS[activeModule] || POSView;
 
   return (
-    <div className="flex h-screen bg-slate-900 overflow-hidden">
+    <div className="jam-admin-theme flex h-screen bg-[#f6f4f0] text-stone-900 overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="flex-shrink-0 flex items-center gap-2.5 px-3 sm:px-4 py-3 bg-slate-900 border-b border-slate-800">
+        <header className="flex-shrink-0 flex items-center gap-2 px-3 sm:px-5 py-2.5 bg-white border-b border-stone-200 shadow-2xs">
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
-            className="md:hidden p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-slate-700"
+            className="md:hidden p-2 rounded-xl bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200 flex-shrink-0"
             aria-label="Open Navigation Menu"
           >
             <Menu className="w-5 h-5" />
@@ -117,28 +117,27 @@ export default function Shell({ onGoToCatalog }) {
           <img
             src="/jam-logo-blush.jpg"
             alt="JAM Beauty"
-            className="w-8 h-8 rounded-full object-cover border border-[#efaa9b]/60 flex-shrink-0"
+            className="hidden sm:block w-8 h-8 rounded-full object-cover border border-[#efaa9b]/60 flex-shrink-0"
           />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-white truncate">
+              <h1 className="text-base sm:text-lg font-bold text-stone-900 truncate">
                 {MODULE_LABELS[activeModule] || 'JAM Beauty'}
               </h1>
               <span className={`hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full font-bold border ${roleDef.badgeColor}`}>
                 {roleDef.badge}
               </span>
             </div>
-            <p className="text-[11px] text-[#efaa9b] font-medium hidden sm:block">JAM Beauty Store · Official Operations</p>
           </div>
           
           {onGoToCatalog && (
             <button
               type="button"
               onClick={onGoToCatalog}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[#efaa9b] hover:text-white rounded-xl text-xs font-semibold transition-colors"
-              title="View Public Customer Storefront"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 border border-stone-200 text-[#45150b] rounded-xl text-xs font-semibold transition-colors flex-shrink-0"
+              title="Storefront"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
+              <ShoppingBag className="w-4 h-4 text-[#9a4536]" />
               <span className="hidden sm:inline">Storefront</span>
             </button>
           )}
@@ -147,23 +146,16 @@ export default function Shell({ onGoToCatalog }) {
             <button
               type="button"
               onClick={lockTerminalStaff}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 rounded-xl text-xs font-bold transition-all shadow-sm"
-              title="Lock register and switch staff member PIN"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 rounded-xl text-xs font-bold transition-all flex-shrink-0"
+              title="Switch Staff"
             >
-              <Lock className="w-3.5 h-3.5 text-amber-400" />
+              <Lock className="w-3.5 h-3.5 text-amber-700" />
               <span className="hidden sm:inline">Switch Staff</span>
-              <span className="sm:hidden">Lock</span>
             </button>
           )}
 
           <CurrencyToggle />
           <NotificationBell />
-          <button
-            onClick={signOut}
-            className="md:hidden p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-900/20 transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
         </header>
 
         <PwaInstallPrompt />
@@ -207,23 +199,23 @@ export default function Shell({ onGoToCatalog }) {
           />
 
           {/* Drawer content */}
-          <div className="relative w-72 max-w-[80vw] bg-slate-900 border-r border-slate-800 h-full flex flex-col p-4 shadow-2xl z-10">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div className="relative w-72 max-w-[82vw] bg-white border-r border-stone-200 h-full flex flex-col p-4 shadow-2xl z-10">
+            <div className="flex items-center justify-between pb-3.5 border-b border-stone-200">
               <div className="flex items-center gap-2.5">
                 <img
                   src="/jam-logo-blush.jpg"
                   alt="JAM Beauty"
-                  className="w-9 h-9 rounded-full object-cover border border-[#efaa9b]/50"
+                  className="w-9 h-9 rounded-full object-cover border border-[#efaa9b]/60"
                 />
                 <div>
-                  <span className="font-extrabold text-white text-sm block leading-tight">JAM BEAUTY</span>
-                  <span className="text-[10px] text-[#efaa9b] font-medium uppercase tracking-wider block">Store System</span>
+                  <span className="font-extrabold text-[#45150b] text-sm block leading-tight">JAM BEAUTY</span>
+                  <span className="text-[11px] text-stone-500 font-medium block">Management</span>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -242,11 +234,11 @@ export default function Shell({ onGoToCatalog }) {
                     }}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                       active
-                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                        ? 'bg-[#efaa9b]/30 text-[#45150b] border border-[#df9487]/50 font-bold'
+                        : 'text-stone-700 hover:text-stone-900 hover:bg-stone-100'
                     }`}
                   >
-                    <Icon className="w-5 h-5 flex-shrink-0" />
+                    <Icon className={`w-5 h-5 flex-shrink-0 ${active ? 'text-[#9a4536]' : 'text-stone-500'}`} />
                     <span>{item.label}</span>
                   </button>
                 );

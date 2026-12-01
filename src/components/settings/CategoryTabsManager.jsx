@@ -329,29 +329,24 @@ export default function CategoryTabsManager() {
     <div className="space-y-6">
       
       {/* Header & Status Alert */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <Layers className="w-5 h-5 text-[#efaa9b]" />
-            <span>Category & Sub-Tabs Manager</span>
-          </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Create custom sub-tabs in each category (e.g. Amazon, Genie Lasgidi in Perfume) and assign products.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
+          <Layers className="w-5 h-5 text-[#9a4536]" />
+          <span>Categories & Sub-Tabs</span>
+        </h3>
 
         {statusMsg && (
-          <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 animate-fade-in flex items-center gap-2">
-            <Check className="w-3.5 h-3.5 text-emerald-400" />
+          <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 flex items-center gap-2">
+            <Check className="w-3.5 h-3.5 text-emerald-600" />
             <span>{statusMsg}</span>
           </div>
         )}
       </div>
 
       {/* 1. Category Switcher Pills */}
-      <div className="bg-slate-900/60 p-3 rounded-2xl border border-slate-700/60">
-        <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
-          Select Main Category to Manage:
+      <div className="bg-stone-50 p-3 rounded-2xl border border-stone-200">
+        <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block mb-2">
+          Category
         </label>
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none pb-1">
           {PRIMARY_CATEGORIES.map(cat => {
@@ -368,13 +363,13 @@ export default function CategoryTabsManager() {
                 }}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex-shrink-0 transition-all flex items-center gap-2 ${
                   isSelected
-                    ? 'bg-[#efaa9b] text-[#45150b] shadow-md shadow-[#efaa9b]/20 scale-102'
-                    : 'bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 border border-slate-700'
+                    ? 'bg-[#efaa9b] text-[#45150b] shadow-sm'
+                    : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
                 }`}
               >
                 <span>{cat}</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
-                  isSelected ? 'bg-[#45150b]/20 text-[#45150b]' : 'bg-slate-900 text-slate-400'
+                  isSelected ? 'bg-[#45150b]/20 text-[#45150b]' : 'bg-stone-100 text-stone-600'
                 }`}>
                   {count}
                 </span>
@@ -385,34 +380,29 @@ export default function CategoryTabsManager() {
       </div>
 
       {/* 2. Sub-Tabs Creator for Selected Category */}
-      <div className="bg-slate-900/70 p-4 rounded-2xl border border-slate-700/70 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#efaa9b]" />
-              <span>Sub-Tabs for {selectedCategory}</span>
-            </h4>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              These sub-tabs appear directly in the online catalog under <strong>{selectedCategory}</strong>.
-            </p>
-          </div>
+      <div className="bg-stone-50 p-3.5 sm:p-4 rounded-2xl border border-stone-200 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <h4 className="text-xs font-bold text-stone-800 uppercase tracking-wider flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#9a4536]" />
+            <span>{selectedCategory} Sub-Tabs</span>
+          </h4>
 
           {/* Add New Sub-tab Form */}
-          <form onSubmit={handleAddSubTab} className="flex items-center gap-2">
+          <form onSubmit={handleAddSubTab} className="flex items-center gap-2 w-full sm:w-auto">
             <input
               type="text"
               value={newSubTabName}
               onChange={e => setNewSubTabName(e.target.value)}
-              placeholder="e.g. Amazon, Genie Lasgidi..."
-              className="bg-slate-800 border border-slate-600 focus:border-[#efaa9b] rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none"
+              placeholder="New sub-tab name"
+              className="flex-1 min-w-0 bg-white border border-stone-300 focus:border-[#9a4536] rounded-xl px-3 py-2 text-xs text-stone-900 placeholder-stone-400 focus:outline-none"
             />
             <button
               type="submit"
               disabled={saving || !newSubTabName.trim()}
-              className="px-3.5 py-1.5 bg-[#efaa9b] hover:bg-[#df9487] text-[#45150b] rounded-xl text-xs font-bold flex items-center gap-1 transition-all disabled:opacity-50"
+              className="flex-shrink-0 whitespace-nowrap px-3.5 py-2 bg-[#efaa9b] hover:bg-[#df9487] text-[#45150b] rounded-xl text-xs font-bold flex items-center gap-1 transition-all disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Sub-Tab</span>
+              <span>Add</span>
             </button>
           </form>
         </div>

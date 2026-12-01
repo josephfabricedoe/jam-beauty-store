@@ -31,12 +31,7 @@ export default function LoginPage({ onOpenCatalog }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4">
-      {/* Background gradient */}
-      <div className="fixed inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 pointer-events-none" />
-      <div className="fixed top-0 right-0 w-96 h-96 bg-rose-500/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="fixed bottom-0 left-0 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
-
+    <div className="jam-admin-theme min-h-screen bg-[#f6f4f0] flex flex-col items-center justify-center p-4">
       <div className="relative z-10 w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-6">
@@ -44,18 +39,15 @@ export default function LoginPage({ onOpenCatalog }) {
             <img
               src="/jam-logo-blush.jpg"
               alt="JAM Beauty Store"
-              className="w-24 h-24 rounded-full object-cover shadow-2xl border-2 border-[#efaa9b]/60 mx-auto"
+              className="w-20 h-20 rounded-full object-cover shadow-md border-2 border-[#efaa9b] mx-auto"
             />
           </div>
-          <h1 className="text-2xl font-extrabold text-white tracking-wide">JAM BEAUTY STORE</h1>
-          <p className="text-[#efaa9b] text-xs font-semibold uppercase tracking-widest mt-1">
-            Point of Sale & Enterprise Management
-          </p>
+          <h1 className="text-xl font-extrabold text-[#45150b] tracking-wide">JAM BEAUTY STORE</h1>
         </div>
 
         {/* Login card */}
-        <div className="bg-slate-800/80 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-lg font-semibold text-white mb-5">Sign In</h2>
+        <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-md">
+          <h2 className="text-lg font-bold text-stone-900 mb-5">Sign In</h2>
 
           {error && (
             <div className="flex items-start gap-2 bg-red-900/30 border border-red-700/50 rounded-lg p-3 mb-4">
