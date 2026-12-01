@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, addDoc, serverTimestamp, doc, updateDoc, increment } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, deleteDoc, serverTimestamp, doc, updateDoc, increment, query, orderBy } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../hooks/useAuth';
 import { useApp } from '../../contexts/AppContext';
@@ -9,7 +9,7 @@ import Cart from './Cart';
 import ReceiptModal from './ReceiptModal';
 import ReceiptsHistoryModal from './ReceiptsHistoryModal';
 import { getPriceForMode } from './PricingModeSwitcher';
-import { PackageOpen, AlertCircle, ShoppingBag, Check, Image as ImageIcon, Users, CreditCard, Bluetooth, X, Receipt, Filter, RotateCcw, Phone } from 'lucide-react';
+import { PackageOpen, AlertCircle, ShoppingBag, Check, Image as ImageIcon, Users, CreditCard, Bluetooth, X, Receipt, Filter, RotateCcw, Phone, Bookmark, Clock, Trash2, Play, Truck } from 'lucide-react';
 import { connectBluetoothPrinter, getConnectedPrinterName } from '../../utils/bluetoothPrinter';
 import { CATEGORIES, getProductPrimaryCategory, getProductSubCategory } from '../public/CustomerCatalog';
 
@@ -47,6 +47,120 @@ export default function POSView() {
   const [orderDiscountValue, setOrderDiscountValue] = useState('');
   const [newCustomerName, setNewCustomerName] = useState('');
   const [newCustomerPhone, setNewCustomerPhone] = useState('');
+
+  // Save for Later (Hold Cart) State
+  const [heldCarts, setHeldCarts] = useState([]);
+  const [saveLaterModalOpen, setSaveLaterModalOpen] = useState(false);
+  const [heldCartsModalOpen, setHeldCartsModalOpen] = useState(false);
+  const [holdCustomerName, setHoldCustomerName] = useState('');
+  const [holdCustomerPhone, setHoldCustomerPhone] = useState('');
+  const [holdReason, setHoldReason] = useState('Waiting on Customer');
+  const [holdNote, setHoldNote] = useState('');
+  const [savingHold, setSavingHold] = useState(false);
+
+  // Subscribe to live held/saved carts from Firestore (synced across all store devices)
+  useEffect(() => {
+    const q = query(collection(db, 'heldCarts'), orderBy('createdAt', 'desc'));
+    return onSnapshot(q, (snap) => {
+      setHeldCarts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    }, () => {});
+  }, []);
+
+  const handleSaveCartForLater = async (e) => {
+    e.preventDefault();
+    if (cartItems.length === 0) return;
+    setSavingHold(true);
+    try {
+      const subtotal = cartItems.reduce((sum, i) => sum + (i.total || 0), 0);
+      const totalQty = cartItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
+
+      await addDoc(collection(db, 'heldCarts'), {
+        customerName: holdCustomerName.trim() || `Saved Order #${heldCarts.length + 1}`,
+        customerPhone: holdCustomerPhone.trim(),
+        reason: holdReason,
+        note: holdNote.trim(),
+        total: subtotal,
+        itemCount: totalQty,
+        savedBy: currentUser?.displayName || currentUser?.email || 'Cashier',
+        items: cartItems.map(i => ({
+          product: {
+            id: i.product.id || i.product.barcode || '',
+            barcode: i.product.barcode || i.product.id || '',
+            name: i.product.name || '',
+            category: i.product.category || '',
+            subsidiary: i.product.subsidiary || 'JAM Beauty Store',
+            includesMatchingCap: Boolean(i.product.includesMatchingCap),
+            capQty: i.product.capQty ?? null,
+            retailPrice: Number(i.product.retailPrice || 0),
+            halfDozenPrice: Number(i.product.halfDozenPrice || 0),
+            dozenPrice: Number(i.product.dozenPrice || 0),
+            showroomQty: Number(i.product.showroomQty || 0),
+            imageUrl: i.product.imageUrl || '',
+          },
+          pricingMode: i.pricingMode || 'retail',
+          quantity: i.quantity || 1,
+          unitPrice: i.unitPrice || 0,
+          discountPct: i.discountPct || 0,
+          total: i.total || 0,
+        })),
+        createdAt: serverTimestamp(),
+      });
+
+      setCartItems([]);
+      setHoldCustomerName('');
+      setHoldCustomerPhone('');
+      setHoldReason('Waiting on Customer');
+      setHoldNote('');
+      setSaveLaterModalOpen(false);
+      setMobileCartOpen(false);
+    } catch (err) {
+      alert('Failed to save order for later: ' + err.message);
+    } finally {
+      setSavingHold(false);
+    }
+  };
+
+  const handleResumeHeldCart = async (held) => {
+    if (cartItems.length > 0) {
+      const ok = window.confirm('Your current cart has items. Replace current cart with this saved order?');
+      if (!ok) return;
+    }
+
+    // Re-link with live product data where available so stock/prices are fresh
+    const restoredItems = (held.items || []).map(it => {
+      const liveProd = allProducts.find(p => p.id === it.product?.id || p.barcode === it.product?.barcode);
+      return {
+        ...it,
+        product: liveProd || it.product,
+      };
+    });
+
+    setCartItems(restoredItems);
+    if (held.customerName && !held.customerName.startsWith('Saved Order #')) {
+      setNewCustomerName(held.customerName);
+    }
+    if (held.customerPhone) {
+      setNewCustomerPhone(held.customerPhone);
+    }
+
+    try {
+      await deleteDoc(doc(db, 'heldCarts', held.id));
+    } catch (err) {
+      console.warn('Could not remove resumed held cart:', err);
+    }
+
+    setHeldCartsModalOpen(false);
+    setMobileCartOpen(true);
+  };
+
+  const handleDeleteHeldCart = async (held) => {
+    if (!window.confirm(`Delete saved order for "${held.customerName}"?`)) return;
+    try {
+      await deleteDoc(doc(db, 'heldCarts', held.id));
+    } catch (err) {
+      alert('Delete failed: ' + err.message);
+    }
+  };
 
   // Subscribe to live products from Firestore for instant local search
   useEffect(() => {
@@ -495,8 +609,20 @@ export default function POSView() {
               )}
             </div>
 
-            {/* Mobile quick tools: Receipts & Printer */}
+            {/* Mobile quick tools: Saved, Receipts & Printer */}
             <div className="flex md:hidden items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setHeldCartsModalOpen(true)}
+                className={`flex items-center gap-1 px-2.5 py-1 border rounded-lg text-xs font-bold transition-colors ${
+                  heldCarts.length > 0
+                    ? 'bg-amber-50 border-amber-300 text-amber-800'
+                    : 'bg-white hover:bg-stone-100 border-stone-200 text-stone-700'
+                }`}
+              >
+                <Bookmark className="w-3.5 h-3.5 text-amber-600" />
+                <span>Saved ({heldCarts.length})</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setReceiptsHistoryOpen(true)}
@@ -515,10 +641,10 @@ export default function POSView() {
                     alert(e.message);
                   }
                 }}
-                className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-stone-100 border border-stone-200 rounded-lg text-xs font-semibold text-stone-700"
+                className="flex items-center gap-1 px-2 py-1 bg-white hover:bg-stone-100 border border-stone-200 rounded-lg text-xs font-semibold text-stone-700"
+                title="Connect Bluetooth Printer"
               >
                 <Bluetooth className={`w-3.5 h-3.5 ${btPrinter ? 'text-emerald-600' : 'text-[#9a4536]'}`} />
-                <span>{btPrinter ? 'Connected' : 'Printer'}</span>
               </button>
             </div>
           </div>
@@ -705,7 +831,29 @@ export default function POSView() {
           <h2 className="text-xs font-bold text-stone-600 uppercase tracking-wide flex items-center gap-1.5 whitespace-nowrap">
             <ShoppingBag className="w-4 h-4 text-[#9a4536]" /> Cart ({cartTotalQty})
           </h2>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {cartItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSaveLaterModalOpen(true)}
+                className="flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg text-xs font-bold text-amber-900 whitespace-nowrap transition-colors"
+              >
+                <Bookmark className="w-3.5 h-3.5 text-amber-700" />
+                <span>Save for Later</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setHeldCartsModalOpen(true)}
+              className={`flex items-center gap-1 px-2.5 py-1.5 border rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                heldCarts.length > 0
+                  ? 'bg-amber-50 border-amber-300 text-amber-800'
+                  : 'bg-white hover:bg-stone-100 border-stone-200 text-stone-700'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5 text-amber-600" />
+              <span>Saved ({heldCarts.length})</span>
+            </button>
             <button
               type="button"
               onClick={() => setReceiptsHistoryOpen(true)}
@@ -772,20 +920,32 @@ export default function POSView() {
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setMobileCartOpen(false)} />
           <div className="relative z-10 bg-white rounded-t-3xl border-t border-stone-200 max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3.5 border-b border-stone-200 bg-stone-50 flex-shrink-0">
-              <div className="flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-[#9a4536]" />
-                <h3 className="text-base font-bold text-stone-900">
-                  Selected Items ({cartTotalQty})
+            <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-stone-200 bg-stone-50 flex-shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShoppingBag className="w-5 h-5 text-[#9a4536] flex-shrink-0" />
+                <h3 className="text-base font-bold text-stone-900 truncate">
+                  Cart ({cartTotalQty})
                 </h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setMobileCartOpen(false)}
-                className="px-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs font-bold text-stone-700 hover:bg-stone-100"
-              >
-                + Add More
-              </button>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                {cartItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSaveLaterModalOpen(true)}
+                    className="flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 border border-amber-300 rounded-xl text-xs font-bold text-amber-900"
+                  >
+                    <Bookmark className="w-3.5 h-3.5 text-amber-700" />
+                    <span>Save Later</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMobileCartOpen(false)}
+                  className="px-2.5 py-1.5 bg-white border border-stone-200 rounded-xl text-xs font-bold text-stone-700 hover:bg-stone-100"
+                >
+                  + Add More
+                </button>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto p-4">
               <Cart
@@ -1100,6 +1260,189 @@ export default function POSView() {
                   <span>Confirm Sale ({format(finalTotal)})</span>
                 )}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Save Order for Later Modal */}
+      {saveLaterModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setSaveLaterModalOpen(false)} />
+          <div className="relative z-10 bg-white border border-stone-200 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200 bg-stone-50">
+              <div className="flex items-center gap-2">
+                <Bookmark className="w-4 h-4 text-amber-700" />
+                <h3 className="text-sm font-bold text-stone-900">Save Order for Later</h3>
+              </div>
+              <button type="button" onClick={() => setSaveLaterModalOpen(false)} className="p-1 text-stone-500 hover:text-stone-900">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveCartForLater} className="p-4 space-y-3">
+              <div className="bg-stone-50 border border-stone-200 rounded-xl p-2.5 flex items-center justify-between text-xs font-bold">
+                <span className="text-stone-600">{cartTotalQty} {cartTotalQty === 1 ? 'item' : 'items'}</span>
+                <span className="text-stone-900">{format(cartSubtotal)}</span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Reason</label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {['Waiting on Customer', 'Pending Delivery', 'Other'].map(r => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setHoldReason(r)}
+                      className={`px-2 py-2 rounded-xl text-[11px] font-bold border transition-all text-center ${
+                        holdReason === r
+                          ? 'bg-[#efaa9b] text-[#45150b] border-[#df9487]'
+                          : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">Customer Name</label>
+                  <input
+                    type="text"
+                    value={holdCustomerName}
+                    onChange={e => setHoldCustomerName(e.target.value)}
+                    placeholder="Customer Name"
+                    className="w-full rounded-xl px-3 py-2 text-sm border border-stone-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">Phone</label>
+                  <input
+                    type="tel"
+                    value={holdCustomerPhone}
+                    onChange={e => setHoldCustomerPhone(e.target.value)}
+                    placeholder="Phone Number"
+                    className="w-full rounded-xl px-3 py-2 text-sm border border-stone-300"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Note (Optional)</label>
+                <input
+                  type="text"
+                  value={holdNote}
+                  onChange={e => setHoldNote(e.target.value)}
+                  placeholder="Delivery location or payment note"
+                  className="w-full rounded-xl px-3 py-2 text-sm border border-stone-300"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button type="button" onClick={() => setSaveLaterModalOpen(false)} className="flex-1 py-2.5 bg-stone-200 text-stone-800 rounded-xl text-xs font-bold">
+                  Cancel
+                </button>
+                <button type="submit" disabled={savingHold} className="flex-[2] py-2.5 bg-[#45150b] text-white keep-white-text rounded-xl text-xs font-bold">
+                  {savingHold ? 'Saving...' : 'Save Order'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Saved / Held Orders List Modal */}
+      {heldCartsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setHeldCartsModalOpen(false)} />
+          <div className="relative z-10 bg-white border border-stone-200 rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200 bg-stone-50 flex-shrink-0">
+              <div className="flex items-center gap-2">
+                <Bookmark className="w-4 h-4 text-amber-700" />
+                <h3 className="text-sm font-bold text-stone-900">Saved Orders ({heldCarts.length})</h3>
+              </div>
+              <button type="button" onClick={() => setHeldCartsModalOpen(false)} className="p-1 text-stone-500 hover:text-stone-900">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {heldCarts.length === 0 ? (
+                <div className="py-10 text-center text-stone-500 text-sm">
+                  No saved orders right now.
+                </div>
+              ) : (
+                heldCarts.map(held => {
+                  const savedDate = held.createdAt?.toDate ? held.createdAt.toDate() : null;
+                  const isDelivery = held.reason === 'Pending Delivery';
+
+                  return (
+                    <div key={held.id} className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-stone-900 text-sm truncate">{held.customerName}</h4>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 mt-0.5">
+                            {held.customerPhone && <span>{held.customerPhone}</span>}
+                            {savedDate && (
+                              <span>{savedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            )}
+                          </div>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 flex-shrink-0 ${
+                          isDelivery
+                            ? 'bg-blue-50 text-blue-800 border-blue-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}>
+                          {isDelivery && <Truck className="w-3 h-3" />}
+                          <span>{held.reason || 'Saved'}</span>
+                        </span>
+                      </div>
+
+                      {/* Item preview */}
+                      <div className="text-xs text-stone-700 bg-white border border-stone-200 rounded-xl p-2 space-y-1">
+                        {(held.items || []).slice(0, 4).map((it, idx) => (
+                          <div key={idx} className="flex items-center justify-between gap-2">
+                            <span className="truncate">{it.quantity}× {it.product?.name}</span>
+                            <span className="font-semibold text-stone-900 flex-shrink-0">{format(it.total || 0)}</span>
+                          </div>
+                        ))}
+                        {(held.items || []).length > 4 && (
+                          <p className="text-[11px] text-stone-500 font-semibold">+ {held.items.length - 4} more items</p>
+                        )}
+                      </div>
+
+                      {held.note && (
+                        <p className="text-xs text-stone-600 italic">Note: {held.note}</p>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="text-sm font-extrabold text-stone-900">
+                          Total: {format(held.total || 0)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteHeldCart(held)}
+                            className="p-2 bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-500 hover:text-red-600 rounded-xl"
+                            title="Delete saved order"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleResumeHeldCart(held)}
+                            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#45150b] hover:bg-[#340f07] text-white keep-white-text rounded-xl text-xs font-bold shadow-2xs"
+                          >
+                            <Play className="w-3.5 h-3.5 text-[#efaa9b]" />
+                            <span>Resume Order</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
