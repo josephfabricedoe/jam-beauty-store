@@ -1232,7 +1232,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
                       <img
                         src={product.imageUrl}
                         alt={product.name}
-                        className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                       />
                     ) : (
@@ -1863,32 +1863,32 @@ export default function CustomerCatalog({ onGoToLogin }) {
               <X className="w-5 h-5" />
             </button>
 
-            {/* 2x Maximized Image Showcase Area */}
-            <div className="md:w-3/5 lg:w-[60%] bg-gradient-to-b from-[#fbf9f6] to-[#f4eee6] p-6 sm:p-10 flex items-center justify-center relative min-h-[360px] sm:min-h-[480px] lg:min-h-[580px] overflow-hidden select-none">
+            {/* Crisp 1:1 Square HD Product Showcase Area */}
+            <div className="md:w-3/5 lg:w-[60%] bg-[#faf7f2] aspect-square md:aspect-auto md:min-h-[500px] lg:min-h-[580px] flex items-center justify-center relative overflow-hidden select-none">
               
               {/* Zoom 2x Toggle Button */}
               <button
                 type="button"
                 onClick={() => setShowcaseZoom(prev => !prev)}
-                className="absolute top-4 left-4 z-20 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-stone-700 shadow-md text-xs font-semibold flex items-center gap-1.5 border border-stone-200/80 transition-all hover:scale-105"
+                className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white text-stone-800 shadow-md text-xs font-bold flex items-center gap-1.5 border border-stone-200 transition-all hover:scale-105"
                 title="Toggle 2x Zoom"
               >
-                <ZoomIn className={`w-3.5 h-3.5 ${showcaseZoom ? 'text-[#df9487]' : 'text-stone-600'}`} />
+                <ZoomIn className={`w-3.5 h-3.5 ${showcaseZoom ? 'text-[#9a4536]' : 'text-stone-700'}`} />
                 <span>{showcaseZoom ? 'Reset Zoom' : 'Zoom 2x'}</span>
               </button>
 
               {showcaseProduct.imageUrl ? (
                 <div 
                   className={`w-full h-full flex items-center justify-center transition-transform duration-300 ${
-                    showcaseZoom ? 'scale-[1.75] cursor-zoom-out' : 'cursor-zoom-in hover:scale-105'
+                    showcaseZoom ? 'scale-[2] cursor-zoom-out' : 'cursor-zoom-in'
                   }`}
                   onClick={() => setShowcaseZoom(prev => !prev)}
-                  title={showcaseZoom ? 'Click to reset zoom' : 'Click to inspect 2x close-up'}
+                  title={showcaseZoom ? 'Tap to reset zoom' : 'Tap to zoom 2x'}
                 >
                   <img
                     src={showcaseProduct.imageUrl}
                     alt={showcaseProduct.name}
-                    className="max-w-full max-h-[340px] sm:max-h-[460px] lg:max-h-[540px] w-auto h-auto object-contain drop-shadow-xl select-none"
+                    className="w-full h-full object-cover select-none"
                   />
                 </div>
               ) : (
@@ -1897,12 +1897,6 @@ export default function CustomerCatalog({ onGoToLogin }) {
                   <span className="text-xs uppercase tracking-widest font-semibold text-stone-400">JAM Beauty Store</span>
                 </div>
               )}
-
-              {/* Bottom Showcase Indicator */}
-              <div className="absolute bottom-3.5 left-4 text-[11px] text-stone-600 font-semibold bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5 border border-stone-200/60">
-                <Sparkles className="w-3.5 h-3.5 text-[#df9487]" />
-                <span>2x Expanded High-Definition Showcase</span>
-              </div>
             </div>
 
             {/* Product Details & Actions */}

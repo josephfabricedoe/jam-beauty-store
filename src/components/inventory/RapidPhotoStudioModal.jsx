@@ -336,16 +336,25 @@ export default function RapidPhotoStudioModal({ isOpen, onClose }) {
     }
   };
 
-  // Capture frame from live video
+  // Capture exact 1:1 center square frame from live Full HD video (matches the square viewfinder!)
   const captureFrameFromVideo = () => {
     if (!videoRef.current) return null;
     const video = videoRef.current;
+    const vw = video.videoWidth || 1280;
+    const vh = video.videoHeight || 720;
+    const side = Math.min(vw, vh);
+    const sx = Math.floor((vw - side) / 2);
+    const sy = Math.floor((vh - side) / 2);
+    const outSize = Math.min(1080, side);
+
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
+    canvas.width = outSize;
+    canvas.height = outSize;
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.95);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(video, sx, sy, side, side, 0, 0, outSize, outSize);
+    return canvas.toDataURL('image/jpeg', 0.94);
   };
 
   // Snap photo for currently active product
@@ -383,7 +392,7 @@ export default function RapidPhotoStudioModal({ isOpen, onClose }) {
     setIsProcessing(true);
     try {
       // Non-destructive enhancement (auto-clarity, unsharp mask, crisp 1:1 square)
-      const enhancedUrl = await enhanceProductPhoto(rawDataUrl, { targetSize: 480, quality: 0.92 });
+      const enhancedUrl = await enhanceProductPhoto(rawDataUrl, { targetSize: 960, quality: 0.92 });
 
       // Save to product doc in Firestore
       await updateDoc(doc(db, 'products', prod.id), {
@@ -539,7 +548,7 @@ export default function RapidPhotoStudioModal({ isOpen, onClose }) {
     for (let i = 0; i < readyItems.length; i++) {
       const item = readyItems[i];
       try {
-        const enhanced = await enhanceProductPhoto(item.previewUrl, { targetSize: 480, quality: 0.92 });
+        const enhanced = await enhanceProductPhoto(item.previewUrl, { targetSize: 960, quality: 0.92 });
         await updateDoc(doc(db, 'products', item.matchedProduct.id), {
           imageUrl: enhanced,
           originalImageUrl: item.previewUrl,

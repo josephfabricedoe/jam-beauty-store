@@ -107,9 +107,10 @@ function applyImageClarityFilters(ctx, width, height) {
  */
 export async function enhanceProductPhoto(fileOrUrl, options = {}) {
   const {
-    targetSize = 480,
+    targetSize = 960,
     quality = 0.92,
     rotation = 0, // 0, 90, 180, 270 degrees
+    fit = 'cover', // 'cover' fills 1:1 square edge-to-edge with zero side bars
   } = options;
 
   return new Promise((resolve, reject) => {
@@ -122,9 +123,11 @@ export async function enhanceProductPhoto(fileOrUrl, options = {}) {
         canvas.width = targetSize;
         canvas.height = targetSize;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
 
-        // Fill with subtle elegant neutral backing (slate-900 / dark or neutral matching app)
-        ctx.fillStyle = '#141c2c';
+        // Clean warm-white fallback (never dark navy bars)
+        ctx.fillStyle = '#faf8f5';
         ctx.fillRect(0, 0, targetSize, targetSize);
 
         ctx.save();
@@ -138,15 +141,17 @@ export async function enhanceProductPhoto(fileOrUrl, options = {}) {
         const srcW = isSwapped ? img.naturalHeight || img.height : img.naturalWidth || img.width;
         const srcH = isSwapped ? img.naturalWidth || img.width : img.naturalHeight || img.height;
 
-        const maxContent = targetSize;
-        const scale = Math.min(maxContent / srcW, maxContent / srcH);
+        // True 1:1 center-crop ('cover') eliminates side bars and keeps the product large & close
+        const scale = fit === 'contain'
+          ? Math.min(targetSize / srcW, targetSize / srcH)
+          : Math.max(targetSize / srcW, targetSize / srcH);
         const renderW = (img.naturalWidth || img.width) * scale;
         const renderH = (img.naturalHeight || img.height) * scale;
 
         ctx.drawImage(img, -renderW / 2, -renderH / 2, renderW, renderH);
         ctx.restore();
 
-        // Apply clarity, unsharp mask, and auto-contrast enhancement
+        // Apply clarity, unsharp mask, and auto-contrast enhancement for sharp readable label text
         applyImageClarityFilters(ctx, targetSize, targetSize);
 
         resolve(canvas.toDataURL('image/jpeg', quality));

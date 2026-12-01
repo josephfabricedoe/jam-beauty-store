@@ -208,7 +208,7 @@ export default function ProductForm({ isOpen, onClose, editProduct = null }) {
       setOriginalImageUrl(rawDataUrl);
 
       // 2. Apply gentle non-destructive enhancement (auto-clarity, unsharp-mask, 1:1 framing)
-      const enhancedDataUrl = await enhanceProductPhoto(rawDataUrl, { targetSize: 480, quality: 0.92 });
+      const enhancedDataUrl = await enhanceProductPhoto(rawDataUrl, { targetSize: 960, quality: 0.92 });
       setImageUrl(enhancedDataUrl);
     } catch (err) {
       console.warn('Image enhancement fallback:', err);
