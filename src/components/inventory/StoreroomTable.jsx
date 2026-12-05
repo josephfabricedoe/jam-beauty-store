@@ -25,8 +25,58 @@ export default function StoreroomTable({ onTransferClick, onRestockClick, subsid
   if (loading) return <div className="text-slate-500 text-sm p-4">Loading...</div>;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <div>
+      {/* Mobile Card View */}
+      <div className="md:hidden divide-y divide-stone-200">
+        {visibleProducts.length === 0 ? (
+          <div className="text-center text-stone-500 py-8 text-sm">No storeroom stock found.</div>
+        ) : (
+          visibleProducts.map(p => (
+            <div key={p.id} className="p-3 space-y-2 bg-white">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-stone-900 text-sm break-words">{p.name}</div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-stone-500 mt-0.5">
+                    <span className="font-mono">{p.barcode}</span>
+                    {p.supplierName && (
+                      <span className="text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 font-semibold">
+                        {p.supplierName}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <span className={`text-sm font-extrabold ${(p.storeroomQty || 0) <= (p.reorderTrigger || 10) ? 'text-amber-700' : 'text-stone-900'}`}>
+                    {p.storeroomQty || 0} pcs
+                  </span>
+                  <div className="text-[10px] text-stone-500">Min: {p.reorderTrigger || '—'}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  onClick={() => onTransferClick(p)}
+                  disabled={(p.storeroomQty || 0) === 0}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 rounded-lg text-xs font-bold transition-colors disabled:opacity-40"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" /> Move to Shelf
+                </button>
+                {onRestockClick && (
+                  <button
+                    onClick={() => onRestockClick(p)}
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-500 text-rose-700 hover:text-white border border-rose-200 rounded-lg text-xs font-bold transition-colors"
+                  >
+                    <Boxes className="w-3.5 h-3.5" /> Restock
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-x-auto">
+        <table className="w-full text-sm">
         <thead>
           <tr className="text-xs text-slate-400 border-b border-slate-700">
             <th className="text-left px-3 py-2">Product</th>
@@ -84,6 +134,7 @@ export default function StoreroomTable({ onTransferClick, onRestockClick, subsid
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

@@ -206,7 +206,7 @@ export default function FinanceView() {
   };
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-3 sm:p-4 space-y-4">
       {/* Subsidiary Filter + 7:00 PM Daily Close Quick Action */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -275,7 +275,7 @@ export default function FinanceView() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <button
             type="button"
             onClick={handleExportSummaryCSV}

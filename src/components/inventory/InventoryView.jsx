@@ -30,18 +30,19 @@ export default function InventoryView() {
   const canImport = isOwnerUser || isManager(userProfile?.role);
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
       {/* Tabs + CSV import + Stock Audit buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 bg-slate-800 p-1 rounded-xl">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex gap-1 bg-slate-800 p-1 rounded-xl w-full sm:w-auto">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id} onClick={() => setTab(id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                 tab === id ? 'bg-rose-500 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Icon className="w-4 h-4" />{label}
+              <Icon className="w-4 h-4 flex-shrink-0" />
+              <span>{label}</span>
             </button>
           ))}
         </div>
@@ -50,26 +51,26 @@ export default function InventoryView() {
             <button
               type="button"
               onClick={() => setPhotoStudioOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[#df9487] to-[#efaa9b] hover:from-[#d58476] hover:to-[#e89887] text-[#45150b] rounded-xl text-sm font-bold shadow-sm shadow-[#efaa9b]/20 transition-all active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[#df9487] to-[#efaa9b] hover:from-[#d58476] hover:to-[#e89887] text-[#45150b] rounded-xl text-xs sm:text-sm font-bold shadow-sm shadow-[#efaa9b]/20 transition-all active:scale-95"
               title="Open Rapid Product Photo Studio (Scan & Snap or Batch Upload)"
             >
               <Camera className="w-4 h-4" />
-              <span>Rapid Photo Studio</span>
+              <span>Photo Studio</span>
             </button>
             <button
               type="button"
               onClick={() => setAuditModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-emerald-400 text-slate-300 hover:text-emerald-300 rounded-xl text-sm font-semibold transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-emerald-400 text-slate-300 hover:text-emerald-300 rounded-xl text-xs sm:text-sm font-semibold transition-colors"
               title="Conduct physical shelf or warehouse cycle count audit"
             >
               <ClipboardCheck className="w-4 h-4 text-emerald-400" />
               <span>Stock Audit</span>
             </button>
             <a href="/inventory-template.csv" download
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-amber-400 text-slate-400 hover:text-amber-300 rounded-xl text-sm transition-colors">
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-amber-400 text-slate-400 hover:text-amber-300 rounded-xl text-xs sm:text-sm transition-colors">
               ↓ Template
             </a>
-            <button onClick={() => setShowImport(v => !v)} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-rose-400 text-slate-300 hover:text-white rounded-xl text-sm transition-colors">
+            <button onClick={() => setShowImport(v => !v)} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-rose-400 text-slate-300 hover:text-white rounded-xl text-xs sm:text-sm transition-colors">
               <Upload className="w-4 h-4" /> CSV Import
             </button>
           </div>

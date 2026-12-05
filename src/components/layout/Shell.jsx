@@ -110,7 +110,7 @@ export default function Shell({ onGoToCatalog }) {
   let ActiveView = MODULE_VIEWS[activeModule] || POSView;
 
   return (
-    <div className="jam-admin-theme flex h-screen bg-[#f6f4f0] text-stone-900 overflow-hidden">
+    <div className="jam-admin-theme flex h-[100dvh] bg-[#f6f4f0] text-stone-900 overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <header className="flex-shrink-0 flex items-center gap-2 px-3 sm:px-5 py-2.5 bg-white border-b border-stone-200 shadow-2xs">

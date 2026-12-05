@@ -168,8 +168,27 @@ export default function ShowroomTable({ onRestockClick, subsidiaryFilter = 'All'
           )}
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        {/* Action Buttons — Primary actions first, fully wrapped for smartphone */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 bg-[#45150b] hover:bg-[#340f07] text-white keep-white-text rounded-xl text-xs font-bold transition-colors shadow-sm"
+          >
+            <PlusCircle className="w-4 h-4 text-[#efaa9b]" />
+            <span>Add Product</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPhotoStudioOpen(true)}
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 bg-gradient-to-r from-[#df9487] to-[#efaa9b] hover:from-[#d58476] hover:to-[#e89887] text-[#45150b] rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95"
+            title="Rapid Product Photo Studio (Scan & Snap or Batch Upload)"
+          >
+            <Camera className="w-4 h-4" />
+            <span>Photo Studio</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -180,6 +199,15 @@ export default function ShowroomTable({ onRestockClick, subsidiaryFilter = 'All'
           >
             <Tag className="w-3.5 h-3.5 text-[#efaa9b]" />
             <span>Print Barcodes</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportStockCSV}
+            className="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 hover:border-[#efaa9b]/60 text-slate-200 rounded-xl text-xs font-semibold transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-[#efaa9b]" />
+            <span>Export CSV</span>
           </button>
 
           {products.some(p => p.originalImageUrl && p.originalImageUrl !== p.imageUrl) && (
@@ -194,34 +222,6 @@ export default function ShowroomTable({ onRestockClick, subsidiaryFilter = 'All'
               <span>{restoringImages ? 'Restoring...' : 'Restore Originals'}</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={handleExportStockCSV}
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 hover:border-[#efaa9b]/60 text-slate-200 rounded-xl text-xs font-semibold transition-colors"
-          >
-            <Download className="w-3.5 h-3.5 text-[#efaa9b]" />
-            <span>Export Stock (CSV)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPhotoStudioOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-[#df9487] to-[#efaa9b] hover:from-[#d58476] hover:to-[#e89887] text-[#45150b] rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95"
-            title="Rapid Product Photo Studio (Scan & Snap or Batch Upload)"
-          >
-            <Camera className="w-3.5 h-3.5" />
-            <span>Photo Studio</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-bold transition-colors shadow-sm border border-slate-600"
-          >
-            <PlusCircle className="w-3.5 h-3.5 text-[#efaa9b]" />
-            <span>Add Product</span>
-          </button>
         </div>
       </div>
 
@@ -286,10 +286,98 @@ export default function ShowroomTable({ onRestockClick, subsidiaryFilter = 'All'
                   </div>
                 </button>
 
-                {/* Products Table for this category */}
+                {/* Products List: Mobile Cards (< md) + Desktop Table (>= md) */}
                 {!isCollapsed && (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
+                  <>
+                    {/* Mobile Card View */}
+                    <div className="md:hidden divide-y divide-stone-200">
+                      {catItems.map(p => (
+                        <div
+                          key={p.id || p.barcode}
+                          className={`p-3 space-y-2.5 bg-white ${p.isDamaged ? 'opacity-50' : ''}`}
+                        >
+                          <div className="flex items-start gap-3">
+                            {p.imageUrl ? (
+                              <div className="w-12 h-12 rounded-xl overflow-hidden border border-stone-200 bg-stone-50 flex-shrink-0">
+                                <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
+                              </div>
+                            ) : (
+                              <div className="w-12 h-12 rounded-xl border border-stone-200 bg-stone-100 flex items-center justify-center flex-shrink-0 text-stone-400">
+                                <ImageIcon className="w-5 h-5 opacity-50" />
+                              </div>
+                            )}
+
+                            <div className="flex-1 min-w-0">
+                              <p className="font-bold text-stone-900 text-sm leading-snug break-words">{p.name}</p>
+                              <p className="font-mono text-[11px] text-stone-500 mt-0.5 truncate">{p.barcode || p.id}</p>
+                              <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                                <span className="text-xs font-extrabold text-[#9a4536] font-mono">
+                                  {format(p.retailPrice)}
+                                </span>
+                                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                  (p.showroomQty || 0) < 5
+                                    ? 'bg-red-50 text-red-700 border border-red-200'
+                                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                }`}>
+                                  Shelf: {p.showroomQty || 0}
+                                </span>
+                                {p.isTester && <span className="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded font-bold">Tester</span>}
+                                {p.isDamaged && <span className="text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-bold">Damaged</span>}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditProduct(p)}
+                              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-[#efaa9b] text-stone-800 hover:text-[#45150b] border border-stone-200 rounded-lg text-xs font-bold transition-colors"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+
+                            {onRestockClick && (
+                              <button
+                                type="button"
+                                onClick={() => onRestockClick(p)}
+                                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-500 text-rose-700 hover:text-white border border-rose-200 rounded-lg text-xs font-bold transition-colors"
+                              >
+                                <Boxes className="w-3.5 h-3.5" />
+                                <span>Restock</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBarcodeTargetProduct(p);
+                                setBarcodeModalOpen(true);
+                              }}
+                              title="Print Barcode"
+                              className="p-2 rounded-lg bg-stone-100 border border-stone-200 text-stone-600 hover:text-[#9a4536]"
+                            >
+                              <Tag className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => toggleTester(p)}
+                              title="Toggle Tester"
+                              className={`p-2 rounded-lg border transition-colors ${
+                                p.isTester ? 'bg-purple-100 border-purple-300 text-purple-800' : 'bg-stone-100 border-stone-200 text-stone-500'
+                              }`}
+                            >
+                              <FlaskConical className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Table View */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-xs">
                       <thead>
                         <tr className="bg-slate-900/50 text-slate-400 border-b border-slate-700/80">
                           <th className="text-left px-3 py-2 w-12">Photo</th>
@@ -421,6 +509,7 @@ export default function ShowroomTable({ onRestockClick, subsidiaryFilter = 'All'
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
               </div>
             );

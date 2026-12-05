@@ -571,43 +571,42 @@ export default function CustomerAccountsView() {
   };
 
   return (
-    <div className="p-4 max-w-6xl mx-auto space-y-4">
+    <div className="p-3 sm:p-4 max-w-6xl mx-auto space-y-4">
       {/* Top Header & Tab Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#efaa9b]" />
+          <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#9a4536]" />
             <span>Customers & VIP Accounts</span>
           </h2>
-          <h2 className="text-lg font-bold text-stone-900">Customers & VIP</h2>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           {/* Dual Tabs */}
-          <div className="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <div className="flex bg-slate-800 p-1 rounded-xl border border-slate-700 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setActiveTab('accounts')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                 activeTab === 'accounts'
                   ? 'bg-[#efaa9b] text-[#45150b] shadow'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Accounts & Debts ({mergedCustomers.length})</span>
+              <span>Accounts ({mergedCustomers.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('receipts')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                 activeTab === 'receipts'
                   ? 'bg-[#efaa9b] text-[#45150b] shadow'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
               <Receipt className="w-3.5 h-3.5" />
-              <span>All Receipts Log ({salesList.length})</span>
+              <span>Receipts ({salesList.length})</span>
             </button>
           </div>
 
