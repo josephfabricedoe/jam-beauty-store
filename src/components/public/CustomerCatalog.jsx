@@ -153,6 +153,12 @@ function cleanWhatsAppPhone(phone) {
   return cleaned || '231778433270';
 }
 
+function isCatalogEligible(product) {
+  const hasPhoto = Boolean(product?.imageUrl && String(product.imageUrl).trim().length > 0);
+  const availableQty = (Number(product?.showroomQty) || 0) + (Number(product?.storeroomQty) || 0);
+  return hasPhoto && availableQty > 0;
+}
+
 export default function CustomerCatalog({ onGoToLogin }) {
   const [products, setProducts] = useState([]);
   const [salesList, setSalesList] = useState([]);
@@ -229,7 +235,10 @@ export default function CustomerCatalog({ onGoToLogin }) {
     const unsubProducts = onSnapshot(
       collection(db, 'products'),
       (snap) => {
-        setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        const eligibleProducts = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .filter(isCatalogEligible);
+        setProducts(eligibleProducts);
         setLoading(false);
       },
       (err) => {
@@ -353,9 +362,9 @@ export default function CustomerCatalog({ onGoToLogin }) {
       .sort((a, b) => b.count - a.count);
   }, [products]);
 
-  // Count of items in showroom stock
+  // Count of items in stock (showroom shelves or storeroom)
   const inStockCount = React.useMemo(() => {
-    return products.filter(p => (p.showroomQty || 0) > 0).length;
+    return products.filter(p => ((Number(p.showroomQty) || 0) + (Number(p.storeroomQty) || 0)) > 0).length;
   }, [products]);
 
   // Active filter count indicator
@@ -460,7 +469,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
       }
 
       // 2. In Stock Only
-      const inStock = (p.showroomQty || 0) > 0;
+      const inStock = ((Number(p.showroomQty) || 0) + (Number(p.storeroomQty) || 0)) > 0;
       if (inStockOnly && !inStock) return false;
 
       // 3. Price Bracket
@@ -1213,7 +1222,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
             {filtered.map(product => {
               const usd = Number(product.retailPrice || 0).toFixed(2);
               const lrd = (Number(product.retailPrice || 0) * (exchangeRate || 197)).toLocaleString(undefined, { maximumFractionDigits: 0 });
-              const inStock = (product.showroomQty || 0) > 0;
+              const inStock = ((Number(product.showroomQty) || 0) + (Number(product.storeroomQty) || 0)) > 0;
               const pId = product.id || product.barcode;
               const itemInCart = cart.find(i => (i.product.id || i.product.barcode) === pId);
 
@@ -1909,9 +1918,9 @@ export default function CustomerCatalog({ onGoToLogin }) {
                     {showcaseProduct.category || 'Beauty'}
                   </span>
                   <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                    (showcaseProduct.showroomQty || 0) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'
+                    ((Number(showcaseProduct.showroomQty) || 0) + (Number(showcaseProduct.storeroomQty) || 0)) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'
                   }`}>
-                    {(showcaseProduct.showroomQty || 0) > 0 ? 'In Stock' : 'Order on Req'}
+                    {((Number(showcaseProduct.showroomQty) || 0) + (Number(showcaseProduct.storeroomQty) || 0)) > 0 ? 'In Stock' : 'Order on Req'}
                   </span>
                 </div>
 
