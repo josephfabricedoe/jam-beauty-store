@@ -7,8 +7,10 @@ import { db } from '../../firebase/config';
 import { useCurrency } from '../../hooks/useCurrency';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../hooks/useAuth';
+import { isOwner } from '../../utils/rbac';
 import Modal from '../shared/Modal';
-import { PlusCircle, Truck, MapPin, Phone, Clock, DollarSign, CheckCircle2, AlertCircle, Download, Lock, Wallet } from 'lucide-react';
+import DeliveryAnalyticsReport from '../finance/DeliveryAnalyticsReport';
+import { PlusCircle, Truck, MapPin, Phone, Clock, DollarSign, CheckCircle2, AlertCircle, Download, Lock, Wallet, BarChart3 } from 'lucide-react';
 import { downloadCSV } from '../../utils/exportCsv';
 
 const DELIVERY_ZONES = [
@@ -64,10 +66,12 @@ export default function DeliveryBoard() {
   // Return time input state
   const [customReturnTime, setCustomReturnTime] = useState('');
   const [payoutModalOpen, setPayoutModalOpen] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   const { format } = useCurrency();
   const { exchangeRate } = useApp();
   const { currentUser, userProfile } = useAuth();
+  const isOwnerUser = isOwner(userProfile?.role);
   const rate = exchangeRate || 197;
 
   useEffect(() => {
@@ -235,6 +239,17 @@ export default function DeliveryBoard() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {isOwnerUser && (
+            <button
+              type="button"
+              onClick={() => setReportModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-2 bg-[#45150b] hover:bg-[#340f07] text-white keep-white-text rounded-xl text-xs font-bold transition-colors shadow-xs"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-[#efaa9b]" />
+              <span>Delivery Report</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setPayoutModalOpen(true)}
@@ -766,6 +781,21 @@ export default function DeliveryBoard() {
           </Modal>
         );
       })()}
+
+      {/* Owner-Only Full Delivery Analytics Report Modal */}
+      {isOwnerUser && reportModalOpen && (
+        <Modal
+          isOpen={true}
+          onClose={() => setReportModalOpen(false)}
+          title="Owner Delivery Report"
+          size="xl"
+        >
+          <DeliveryAnalyticsReport
+            deliveries={deliveries}
+            periodLabel={`All Recorded Deliveries (${deliveries.length})`}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import SalesImport from './SalesImport';
 import DetailedStoreReport from './DetailedStoreReport';
 import DailyCloseModal from './DailyCloseModal';
 import BonusProgressBar from './BonusProgressBar';
+import DeliveryAnalyticsReport from './DeliveryAnalyticsReport';
 import Modal from '../shared/Modal';
 import { 
   BarChart2, 
@@ -32,7 +33,8 @@ import {
   Ship,
   Boxes,
   CheckCircle2,
-  Clock
+  Clock,
+  Truck
 } from 'lucide-react';
 import { downloadCSV } from '../../utils/exportCsv';
 
@@ -40,6 +42,7 @@ const TABS = [
   { id: 'detailed', label: 'Report',   icon: Sparkles },
   { id: 'overview', label: 'Ledger',   icon: List },
   { id: 'charts',   label: 'Charts',   icon: BarChart2 },
+  { id: 'delivery', label: 'Delivery', icon: Truck },
   { id: 'expenses', label: 'Expenses', icon: CreditCard },
   { id: 'import',   label: 'Import',   icon: Upload },
 ];
@@ -305,6 +308,14 @@ export default function FinanceView() {
           setSelectedDate={setSelectedDate}
           stepDate={stepDate}
           formattedPeriodLabel={formattedPeriodLabel}
+        />
+      )}
+
+      {/* Delivery Analytics Report Tab */}
+      {activeTab === 'delivery' && (
+        <DeliveryAnalyticsReport
+          deliveries={deliveries}
+          periodLabel={formattedPeriodLabel}
         />
       )}
 
