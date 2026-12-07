@@ -7,6 +7,18 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          'charts-vendor': ['recharts'],
+          'scanner-vendor': ['html5-qrcode'],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

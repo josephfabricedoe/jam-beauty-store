@@ -3,7 +3,8 @@ import { getAuth } from 'firebase/auth';
 import { 
   initializeFirestore, 
   persistentLocalCache, 
-  persistentMultipleTabManager 
+  persistentMultipleTabManager,
+  memoryLocalCache,
 } from 'firebase/firestore';
 
 // Firebase configuration for project: jam-beauty-store-online
@@ -20,11 +21,23 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
-// Initialize Firestore with persistent multi-tab IndexedDB cache for offline resiliency in Monrovia
-export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({
-    tabManager: persistentMultipleTabManager(),
-  }),
-});
+// Initialize Firestore with auto-detected long-polling (prevents hangs on mobile carrier networks)
+// and persistent IndexedDB cache with safe memory fallback for Private/restricted mobile browsers
+let firestoreDb;
+try {
+  firestoreDb = initializeFirestore(app, {
+    experimentalAutoDetectLongPolling: true,
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  });
+} catch {
+  firestoreDb = initializeFirestore(app, {
+    experimentalAutoDetectLongPolling: true,
+    localCache: memoryLocalCache(),
+  });
+}
+
+export const db = firestoreDb;
 
 export default app;

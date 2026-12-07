@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
+import React, { useState, useEffect, useRef } from 'react';
+import { collection, onSnapshot, addDoc, serverTimestamp, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useApp } from '../../contexts/AppContext';
 import {
@@ -163,6 +163,8 @@ export default function CustomerCatalog({ onGoToLogin }) {
   const [products, setProducts] = useState([]);
   const [salesList, setSalesList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(24);
+  const loadMoreRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [activeSubCategory, setActiveSubCategory] = useState('All');
@@ -247,15 +249,19 @@ export default function CustomerCatalog({ onGoToLogin }) {
       }
     );
 
-    const unsubSales = onSnapshot(
-      collection(db, 'sales'),
-      (snap) => {
-        setSalesList(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      },
-      (err) => {
-        console.warn('Sales listener notice:', err);
-      }
-    );
+    // Defer lightweight bestseller lookup (last 80 sales, one-time read) so products load first with 100% bandwidth
+    let cancelled = false;
+    const salesTimer = setTimeout(() => {
+      getDocs(query(collection(db, 'sales'), orderBy('timestamp', 'desc'), limit(80)))
+        .then((snap) => {
+          if (!cancelled) {
+            setSalesList(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+          }
+        })
+        .catch((err) => {
+          console.warn('Sales lookup notice:', err);
+        });
+    }, 1200);
 
     // Deep Linking: Parse URL query parameters
     try {
@@ -295,8 +301,9 @@ export default function CustomerCatalog({ onGoToLogin }) {
     }
 
     return () => {
+      cancelled = true;
+      clearTimeout(salesTimer);
       unsubProducts();
-      unsubSales();
     };
   }, []);
 
@@ -526,6 +533,34 @@ export default function CustomerCatalog({ onGoToLogin }) {
       }
     });
   }, [products, searchTerm, inStockOnly, priceBracket, selectedRawCategory, activeCategory, activeSubCategory, sortBy, categoryConfig]);
+
+  // Reset pagination to 24 whenever filters/search change so mobile renders stay fast
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [searchTerm, inStockOnly, priceBracket, selectedRawCategory, activeCategory, activeSubCategory, sortBy]);
+
+  // Auto-load next 24 items smoothly as customer scrolls down
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || visibleCount >= filtered.length) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount(prev => Math.min(prev + 24, filtered.length));
+        }
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visibleCount, filtered.length]);
+
+  const visibleProducts = React.useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
 
   // Handle final WhatsApp Checkout
   const handleCompleteWhatsAppOrder = async (e) => {
@@ -1213,13 +1248,22 @@ export default function CustomerCatalog({ onGoToLogin }) {
         )}
 
         {loading ? (
-          <div className="py-24 text-center space-y-3">
-            <div className="w-8 h-8 border-2 border-[#df9487] border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-stone-500">Loading catalog items...</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div key={idx} className="bg-white rounded-xl border border-[#eee7de] overflow-hidden animate-pulse">
+                <div className="aspect-square bg-stone-100" />
+                <div className="p-3.5 space-y-2.5">
+                  <div className="h-3.5 bg-stone-200 rounded w-4/5" />
+                  <div className="h-3 bg-stone-100 rounded w-1/2" />
+                  <div className="h-8 bg-stone-100 rounded-lg mt-2" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : filtered.length > 0 ? (
+          <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {filtered.map(product => {
+            {visibleProducts.map((product, idx) => {
               const usd = Number(product.retailPrice || 0).toFixed(2);
               const lrd = (Number(product.retailPrice || 0) * (exchangeRate || 197)).toLocaleString(undefined, { maximumFractionDigits: 0 });
               const inStock = ((Number(product.showroomQty) || 0) + (Number(product.storeroomQty) || 0)) > 0;
@@ -1242,7 +1286,9 @@ export default function CustomerCatalog({ onGoToLogin }) {
                         src={product.imageUrl}
                         alt={product.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        loading="lazy"
+                        loading={idx < 4 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        fetchPriority={idx < 4 ? 'high' : 'auto'}
                       />
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 bg-[#fbf9f6]">
@@ -1343,6 +1389,18 @@ export default function CustomerCatalog({ onGoToLogin }) {
               );
             })}
           </div>
+          {visibleCount < filtered.length && (
+            <div ref={loadMoreRef} className="mt-8 flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount(prev => Math.min(prev + 24, filtered.length))}
+                className="px-6 py-2.5 bg-white hover:bg-[#faf7f2] border border-[#df9487] text-[#45150b] rounded-full text-xs font-bold shadow-xs transition-all active:scale-95"
+              >
+                Load More Products ({filtered.length - visibleCount} remaining)
+              </button>
+            </div>
+          )}
+          </>
         ) : (
           <div className="text-center py-20 bg-white rounded-2xl border border-[#eee7de] p-8 space-y-3">
             <ShoppingBag className="w-10 h-10 text-stone-300 mx-auto" />

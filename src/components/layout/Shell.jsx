@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../hooks/useAuth';
 import Sidebar from './Sidebar';
@@ -8,16 +8,17 @@ import CurrencyToggle from '../shared/CurrencyToggle';
 import NotificationBell from '../shared/NotificationBell';
 import FontSizeSlider from '../shared/FontSizeSlider';
 import POSView from '../pos/POSView';
-import InventoryView from '../inventory/InventoryView';
-import SuppliersView from '../suppliers/SuppliersView';
-import MarketingView from '../marketing/MarketingView';
-import FinanceView from '../finance/FinanceView';
-import DeliveryBoard from '../delivery/DeliveryBoard';
-import StaffView from '../staff/StaffView';
-import SettingsView from '../settings/SettingsView';
-import CustomerAccountsView from '../customers/CustomerAccountsView';
 import PwaInstallPrompt from '../shared/PwaInstallPrompt';
 import TerminalPinModal from '../auth/TerminalPinModal';
+
+const InventoryView = lazy(() => import('../inventory/InventoryView'));
+const SuppliersView = lazy(() => import('../suppliers/SuppliersView'));
+const MarketingView = lazy(() => import('../marketing/MarketingView'));
+const FinanceView = lazy(() => import('../finance/FinanceView'));
+const DeliveryBoard = lazy(() => import('../delivery/DeliveryBoard'));
+const StaffView = lazy(() => import('../staff/StaffView'));
+const SettingsView = lazy(() => import('../settings/SettingsView'));
+const CustomerAccountsView = lazy(() => import('../customers/CustomerAccountsView'));
 import { 
   LogOut, 
   ShieldAlert, 
@@ -192,7 +193,15 @@ export default function Shell({ onGoToCatalog }) {
               </button>
             </div>
           ) : (
-            <ActiveView />
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-24">
+                  <div className="w-8 h-8 rounded-full border-3 border-[#efaa9b]/30 border-t-[#df9487] animate-spin" />
+                </div>
+              }
+            >
+              <ActiveView />
+            </Suspense>
           )}
         </main>
       </div>

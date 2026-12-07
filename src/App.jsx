@@ -1,8 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useAuth } from './hooks/useAuth';
-import LoginPage from './pages/LoginPage';
-import Shell from './components/layout/Shell';
 import CustomerCatalog from './components/public/CustomerCatalog';
+
+// Lazy-load Staff Portal & Login so public website visitors download a tiny, fast bundle
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const Shell = lazy(() => import('./components/layout/Shell'));
+
+function PortalFallback() {
+  return (
+    <div className="min-h-screen bg-[#faf8f5] flex items-center justify-center">
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-10 h-10 rounded-full border-4 border-[#efaa9b]/30 border-t-[#df9487] animate-spin" />
+        <p className="text-stone-500 text-xs font-medium">Opening JAM Beauty...</p>
+      </div>
+    </div>
+  );
+}
 
 function getInitialView() {
   const host = window.location.hostname.toLowerCase();
@@ -36,18 +49,8 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-full border-4 border-[#efaa9b] border-t-transparent animate-spin" />
-          <p className="text-slate-400 text-sm">Loading JAM Beauty Store...</p>
-        </div>
-      </div>
-    );
-  }
-
   // Public Customer Catalog View (Default for jambeautystore.com)
+  // Renders IMMEDIATELY without waiting for Firebase Auth state!
   if (view === 'catalog') {
     return (
       <CustomerCatalog
@@ -59,20 +62,28 @@ export default function App() {
     );
   }
 
+  if (loading) {
+    return <PortalFallback />;
+  }
+
   // Staff & Admin Portal View (Default for app.jambeautystore.com or #staff)
-  return currentUser ? (
-    <Shell
-      onGoToCatalog={() => {
-        window.location.hash = '#catalog';
-        setView('catalog');
-      }}
-    />
-  ) : (
-    <LoginPage
-      onOpenCatalog={() => {
-        window.location.hash = '#catalog';
-        setView('catalog');
-      }}
-    />
+  return (
+    <Suspense fallback={<PortalFallback />}>
+      {currentUser ? (
+        <Shell
+          onGoToCatalog={() => {
+            window.location.hash = '#catalog';
+            setView('catalog');
+          }}
+        />
+      ) : (
+        <LoginPage
+          onOpenCatalog={() => {
+            window.location.hash = '#catalog';
+            setView('catalog');
+          }}
+        />
+      )}
+    </Suspense>
   );
 }
