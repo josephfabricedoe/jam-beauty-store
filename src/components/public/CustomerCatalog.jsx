@@ -1,5 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { collection, onSnapshot, addDoc, serverTimestamp, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import {
+  collection,
+  addDoc,
+  serverTimestamp,
+  getDocs,
+  getDocsFromCache,
+  query,
+  orderBy,
+  limit,
+  startAfter,
+  documentId,
+} from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useApp } from '../../contexts/AppContext';
 import {
@@ -163,6 +174,9 @@ export default function CustomerCatalog({ onGoToLogin }) {
   const [products, setProducts] = useState([]);
   const [salesList, setSalesList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [syncingMore, setSyncingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
   const [visibleCount, setVisibleCount] = useState(24);
   const loadMoreRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -234,23 +248,94 @@ export default function CustomerCatalog({ onGoToLogin }) {
   const storeHours = storeSettings?.storeHours || 'Mon - Sat: 8:30 AM - 6:30 PM';
 
   useEffect(() => {
-    const unsubProducts = onSnapshot(
-      collection(db, 'products'),
-      (snap) => {
-        const eligibleProducts = snap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
-          .filter(isCatalogEligible);
-        setProducts(eligibleProducts);
-        setLoading(false);
-      },
-      (err) => {
-        console.warn('Products listener notice:', err.message || err);
-        setLoading(false);
+    let cancelled = false;
+    setLoadError(false);
+
+    const toLightProduct = (docSnap) => {
+      const data = docSnap.data();
+      // Drop originalImageUrl backup in public storefront to halve phone RAM usage
+      const { originalImageUrl, ...rest } = data;
+      return { id: docSnap.id, ...rest };
+    };
+
+    const loadCatalogProgressively = async () => {
+      let hasRenderedAny = false;
+
+      // 1. Instant local cache check (< 50ms for returning visits)
+      try {
+        const cachedSnap = await getDocsFromCache(collection(db, 'products'));
+        if (!cancelled && !cachedSnap.empty) {
+          const cachedEligible = cachedSnap.docs
+            .map(toLightProduct)
+            .filter(isCatalogEligible);
+          if (cachedEligible.length > 0) {
+            setProducts(cachedEligible);
+            setLoading(false);
+            hasRenderedAny = true;
+          }
+        }
+      } catch {
+        // Cache miss on fresh install — proceed immediately to batched fetch
       }
-    );
+
+      // 2. Stream fresh products in small 25-doc batches so first products appear in 1-2s
+      // instead of waiting on one giant multi-megabyte RPC response
+      try {
+        setSyncingMore(true);
+        const BATCH_SIZE = 25;
+        let lastDoc = null;
+        const freshMap = new Map();
+
+        while (!cancelled) {
+          const q = lastDoc
+            ? query(collection(db, 'products'), orderBy(documentId()), startAfter(lastDoc), limit(BATCH_SIZE))
+            : query(collection(db, 'products'), orderBy(documentId()), limit(BATCH_SIZE));
+
+          const snap = await getDocs(q);
+          if (cancelled) return;
+
+          if (snap.empty) break;
+
+          let addedInBatch = 0;
+          snap.docs.forEach((d) => {
+            const prod = toLightProduct(d);
+            if (isCatalogEligible(prod)) {
+              freshMap.set(prod.id, prod);
+              addedInBatch++;
+            }
+          });
+
+          // Paint products to screen as soon as ANY eligible items arrive
+          if (addedInBatch > 0) {
+            setProducts(Array.from(freshMap.values()));
+            if (!hasRenderedAny) {
+              setLoading(false);
+              hasRenderedAny = true;
+            }
+          }
+
+          if (snap.docs.length < BATCH_SIZE) break;
+          lastDoc = snap.docs[snap.docs.length - 1];
+        }
+
+        if (!cancelled) {
+          setProducts(Array.from(freshMap.values()));
+          setLoading(false);
+          setSyncingMore(false);
+        }
+      } catch (err) {
+        console.warn('Products batch load notice:', err?.message || err);
+        if (!cancelled) {
+          setLoading(false);
+          setSyncingMore(false);
+          if (!hasRenderedAny) setLoadError(true);
+        }
+      }
+    };
+
+    loadCatalogProgressively();
 
     // Defer lightweight bestseller lookup (last 80 sales, one-time read) so products load first with 100% bandwidth
-    let cancelled = false;
     const salesTimer = setTimeout(() => {
       getDocs(query(collection(db, 'sales'), orderBy('timestamp', 'desc'), limit(80)))
         .then((snap) => {
@@ -261,7 +346,7 @@ export default function CustomerCatalog({ onGoToLogin }) {
         .catch((err) => {
           console.warn('Sales lookup notice:', err);
         });
-    }, 1200);
+    }, 1500);
 
     // Deep Linking: Parse URL query parameters
     try {
@@ -303,9 +388,8 @@ export default function CustomerCatalog({ onGoToLogin }) {
     return () => {
       cancelled = true;
       clearTimeout(salesTimer);
-      unsubProducts();
     };
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     try {
@@ -1400,7 +1484,32 @@ export default function CustomerCatalog({ onGoToLogin }) {
               </button>
             </div>
           )}
+          {syncingMore && (
+            <div className="mt-6 flex items-center justify-center gap-2 text-xs text-stone-500">
+              <div className="w-3.5 h-3.5 rounded-full border-2 border-[#df9487]/30 border-t-[#df9487] animate-spin" />
+              <span>Loading more items...</span>
+            </div>
+          )}
           </>
+        ) : loadError && products.length === 0 ? (
+          <div className="text-center py-20 bg-white rounded-2xl border border-[#eee7de] p-8 space-y-3">
+            <ShoppingBag className="w-10 h-10 text-stone-300 mx-auto" />
+            <h5 className="font-serif text-lg text-stone-800">Connection slow or interrupted</h5>
+            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+              Tap below to reload the catalog.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReloadTick(t => t + 1);
+              }}
+              className="mt-2 inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#df9487] hover:bg-[#d48476] text-white rounded-lg text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reload Catalog</span>
+            </button>
+          </div>
         ) : (
           <div className="text-center py-20 bg-white rounded-2xl border border-[#eee7de] p-8 space-y-3">
             <ShoppingBag className="w-10 h-10 text-stone-300 mx-auto" />

@@ -4,6 +4,7 @@ import {
   initializeFirestore, 
   persistentLocalCache, 
   persistentMultipleTabManager,
+  persistentSingleTabManager,
   memoryLocalCache,
 } from 'firebase/firestore';
 
@@ -21,6 +22,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
+// Detect Capacitor native Android/iOS WebView (single-tab environment where multi-tab locks can stall)
+const isNativeApp = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+
 // Initialize Firestore with auto-detected long-polling (prevents hangs on mobile carrier networks)
 // and persistent IndexedDB cache with safe memory fallback for Private/restricted mobile browsers
 let firestoreDb;
@@ -28,7 +32,9 @@ try {
   firestoreDb = initializeFirestore(app, {
     experimentalAutoDetectLongPolling: true,
     localCache: persistentLocalCache({
-      tabManager: persistentMultipleTabManager(),
+      tabManager: isNativeApp
+        ? persistentSingleTabManager({ forceOwnership: true })
+        : persistentMultipleTabManager(),
     }),
   });
 } catch {
