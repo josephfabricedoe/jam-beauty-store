@@ -6,10 +6,11 @@ import CSVImport from './CSVImport';
 import RestockOrderModal from '../suppliers/RestockOrderModal';
 import StockAuditModal from './StockAuditModal';
 import RapidPhotoStudioModal from './RapidPhotoStudioModal';
+import BulkEditModal from './BulkEditModal';
 import PackagingPreOrders from './PackagingPreOrders';
 import { useAuth } from '../../hooks/useAuth';
 import { isOwner, isManager } from '../../utils/rbac';
-import { Store, Warehouse, Upload, ClipboardCheck, Camera, PackageCheck } from 'lucide-react';
+import { Store, Warehouse, Upload, ClipboardCheck, Camera, PackageCheck, Layers } from 'lucide-react';
 
 const TABS = [
   { id: 'showroom',  label: 'Showroom',   icon: Store },
@@ -25,6 +26,7 @@ export default function InventoryView() {
   const [showImport, setShowImport] = useState(false);
   const [auditModalOpen, setAuditModalOpen] = useState(false);
   const [photoStudioOpen, setPhotoStudioOpen] = useState(false);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const { userProfile } = useAuth();
   const isOwnerUser = isOwner(userProfile?.role);
   const canImport = isOwnerUser || isManager(userProfile?.role);
@@ -48,6 +50,15 @@ export default function InventoryView() {
         </div>
         {canImport && (
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setBulkEditOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#45150b] hover:bg-[#340f07] text-white keep-white-text rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95"
+              title="Bulk edit stock quantities, prices, categories, and stores"
+            >
+              <Layers className="w-4 h-4 text-[#efaa9b]" />
+              <span>Bulk Edit</span>
+            </button>
             <button
               type="button"
               onClick={() => setPhotoStudioOpen(true)}
@@ -145,6 +156,12 @@ export default function InventoryView() {
       <RapidPhotoStudioModal
         isOpen={photoStudioOpen}
         onClose={() => setPhotoStudioOpen(false)}
+      />
+
+      {/* Bulk Edit Modal for Stock, Prices, Categories & Stores */}
+      <BulkEditModal
+        isOpen={bulkEditOpen}
+        onClose={() => setBulkEditOpen(false)}
       />
     </div>
   );
