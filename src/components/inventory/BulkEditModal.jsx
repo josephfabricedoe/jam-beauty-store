@@ -46,6 +46,7 @@ const NUMERIC_FIELDS = [
 
 export default function BulkEditModal({ isOpen, onClose }) {
   const [products, setProducts] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [edits, setEdits] = useState({}); // { [productId]: { field: newValue } }
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -84,7 +85,22 @@ export default function BulkEditModal({ isOpen, onClose }) {
         setLoading(false);
       }
     );
-    return unsub;
+    const unsubSuppliers = onSnapshot(
+      collection(db, 'suppliers'),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((s) => s.active !== false)
+          .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        setSuppliers(list);
+      },
+      () => {}
+    );
+
+    return () => {
+      unsub();
+      unsubSuppliers();
+    };
   }, [isOpen]);
 
   // Reset pagination when filters change
@@ -217,7 +233,8 @@ export default function BulkEditModal({ isOpen, onClose }) {
   const handleBulkApply = () => {
     if (selectedIds.size === 0) return;
 
-    const isTextSelect = bulkField === 'category' || bulkField === 'subsidiary';
+    const isTextSelect =
+      bulkField === 'category' || bulkField === 'subsidiary' || bulkField === 'supplierId';
     if (!isTextSelect && bulkValue.trim() === '') return;
 
     const numVal = parseFloat(bulkValue);
@@ -231,7 +248,12 @@ export default function BulkEditModal({ isOpen, onClose }) {
         if (!selectedIds.has(p.id)) return;
 
         const currentRow = { ...(next[p.id] || {}) };
-        if (isTextSelect) {
+        if (bulkField === 'supplierId') {
+          const chosenId = bulkValue === '__none__' ? null : (bulkValue || suppliers[0]?.id || null);
+          const chosenSupplier = suppliers.find((s) => s.id === chosenId);
+          currentRow.supplierId = chosenSupplier ? chosenSupplier.id : null;
+          currentRow.supplierName = chosenSupplier ? chosenSupplier.name : null;
+        } else if (isTextSelect) {
           const targetVal =
             bulkValue || (bulkField === 'subsidiary' ? SUBSIDIARIES[0] : allCategories[0]);
           currentRow[bulkField] = targetVal;
@@ -283,7 +305,9 @@ export default function BulkEditModal({ isOpen, onClose }) {
 
           const updatePayload = { updatedAt: serverTimestamp() };
           Object.entries(rowEdits).forEach(([key, val]) => {
-            if (key === 'name' || key === 'category' || key === 'subsidiary') {
+            if (key === 'supplierId' || key === 'supplierName') {
+              updatePayload[key] = val || null;
+            } else if (key === 'name' || key === 'category' || key === 'subsidiary') {
               const cleaned = String(val || '').trim();
               if (cleaned) updatePayload[key] = cleaned;
             } else if (key === 'showroomQty' || key === 'storeroomQty' || key === 'reorderTrigger') {
@@ -318,7 +342,8 @@ export default function BulkEditModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const isBulkSelectField = bulkField === 'category' || bulkField === 'subsidiary';
+  const isBulkSelectField =
+    bulkField === 'category' || bulkField === 'subsidiary' || bulkField === 'supplierId';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/70 backdrop-blur-xs">
@@ -460,6 +485,7 @@ export default function BulkEditModal({ isOpen, onClose }) {
                   <option value="reorderTrigger">Min Alert</option>
                   <option value="category">Category</option>
                   <option value="subsidiary">Subsidiary</option>
+                  <option value="supplierId">Supplier</option>
                 </select>
 
                 {!isBulkSelectField && (
@@ -499,6 +525,19 @@ export default function BulkEditModal({ isOpen, onClose }) {
                         {s}
                       </option>
                     ))}
+                  </select>
+                ) : bulkField === 'supplierId' ? (
+                  <select
+                    value={bulkValue || suppliers[0]?.id || '__none__'}
+                    onChange={(e) => setBulkValue(e.target.value)}
+                    className="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-semibold text-stone-900 max-w-[180px]"
+                  >
+                    {suppliers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                    <option value="__none__">— Unassign Supplier —</option>
                   </select>
                 ) : (
                   <input

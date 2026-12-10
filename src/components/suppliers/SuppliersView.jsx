@@ -690,11 +690,23 @@ export default function SuppliersView() {
                             {supplier.leadTimeDays ? `${supplier.leadTimeDays} days` : origin.transit}
                           </td>
 
-                          {/* Linked Items */}
+                          {/* Linked Items — Click to Assign Products */}
                           <td className="px-4 py-3 text-center">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold text-[11px]">
-                              {itemCount}
-                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSupplierForEdit(supplier);
+                                setIsSupplierModalOpen(true);
+                              }}
+                              title="Click to assign or unassign products for this supplier"
+                              className={`px-2.5 py-1 rounded-full font-bold text-[11px] border transition-colors cursor-pointer ${
+                                itemCount > 0
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                              }`}
+                            >
+                              {itemCount > 0 ? `${itemCount} items` : '+ Assign'}
+                            </button>
                           </td>
 
                           {/* Active toggle switch */}
