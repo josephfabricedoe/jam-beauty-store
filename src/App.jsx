@@ -22,9 +22,19 @@ function getInitialView() {
   const hash = window.location.hash.toLowerCase();
   const path = window.location.pathname.toLowerCase();
 
-  // Explicit hash or path commands
+  // Explicit hash or path commands (bookmark jambeautystore.com/staff or /admin)
   if (hash === '#catalog' || path.startsWith('/catalog')) return 'catalog';
-  if (hash === '#staff' || hash === '#admin' || hash === '#pos' || path.startsWith('/login') || path.startsWith('/app')) return 'staff';
+  if (
+    hash === '#staff' ||
+    hash === '#admin' ||
+    hash === '#pos' ||
+    path.startsWith('/staff') ||
+    path.startsWith('/admin') ||
+    path.startsWith('/login') ||
+    path.startsWith('/app')
+  ) {
+    return 'staff';
+  }
 
   // Subdomain check: app.jambeautystore.com or pos.jambeautystore.com opens Staff portal
   if (host.startsWith('app.') || host.startsWith('pos.') || host.startsWith('admin.')) {

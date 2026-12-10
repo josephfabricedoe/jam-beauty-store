@@ -18,7 +18,7 @@ import {
   Sparkles, Check, ChevronRight, X, ArrowUpRight, ShieldCheck,
   Truck, Plus, Minus, Trash2, ArrowRight, CheckCircle2,
   SlidersHorizontal, ArrowUpDown, RotateCcw, Filter,
-  ZoomIn, Maximize2
+  ZoomIn, Maximize2, Wallet
 } from 'lucide-react';
 
 export const CATEGORIES = [
@@ -784,9 +784,9 @@ export default function CustomerCatalog({ onGoToLogin }) {
   return (
     <div className="min-h-screen bg-[#faf8f5] text-[#292524] font-sans antialiased flex flex-col selection:bg-[#efaa9b]/30">
       
-      {/* 1. TOP HEADER */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#f0ebe4] shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+      {/* 1. TOP HEADER + STICKY CATEGORY BAR */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#f0ebe4] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
           
           {/* Left: Search Bar */}
           <div className="w-44 sm:w-80 relative">
@@ -854,13 +854,13 @@ export default function CustomerCatalog({ onGoToLogin }) {
               )}
             </button>
 
-            {onGoToLogin && (
+            {onGoToLogin && typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.() && (
               <button
                 type="button"
                 onClick={onGoToLogin}
-                className="text-[11px] font-semibold text-stone-500 hover:text-[#45150b] border border-stone-300 hover:border-[#efaa9b] px-2.5 py-1 rounded-full transition-colors hidden sm:block"
+                className="text-[11px] font-semibold text-stone-500 hover:text-[#45150b] border border-stone-300 hover:border-[#efaa9b] px-2.5 py-1 rounded-full transition-colors"
               >
-                Staff Portal
+                Staff
               </button>
             )}
           </div>
@@ -896,28 +896,27 @@ export default function CustomerCatalog({ onGoToLogin }) {
         </div>
       </header>
 
-      {/* 3. HERO BANNER (Editable from CMS) */}
+      {/* 3. HERO BANNER (Compact so products appear immediately on mobile) */}
       <section className="relative overflow-hidden bg-[#f7f2eb] border-b border-[#ede6dc]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-20 flex flex-col md:flex-row items-center justify-between gap-8 sm:gap-12">
-          
-          <div className="max-w-xl text-left space-y-4 sm:space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-7 sm:py-12">
+          <div className="max-w-2xl text-left space-y-3 sm:space-y-4">
             <span className="text-[11px] uppercase tracking-[0.25em] font-semibold text-stone-500 block">
               {heroLabel}
             </span>
             
-            <h2 className="font-serif text-4xl sm:text-6xl text-[#292220] font-normal leading-[1.08] tracking-tight">
+            <h2 className="font-serif text-3xl sm:text-5xl text-[#292220] font-normal leading-[1.1] tracking-tight">
               {heroTitle}
             </h2>
             
-            <p className="text-sm sm:text-base text-stone-600 font-normal leading-relaxed max-w-md">
+            <p className="text-sm sm:text-base text-stone-600 font-normal leading-relaxed max-w-lg">
               {heroSubtitle}
             </p>
 
-            <div className="pt-2 flex items-center gap-3">
+            <div className="pt-1 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={scrollToCatalog}
-                className="px-6 py-3.5 bg-[#df9487] hover:bg-[#d48476] text-white text-xs uppercase tracking-[0.18em] font-bold rounded shadow-md shadow-[#df9487]/25 transition-all active:scale-98"
+                className="px-5 py-3 bg-[#df9487] hover:bg-[#d48476] text-white text-xs uppercase tracking-[0.18em] font-bold rounded shadow-md shadow-[#df9487]/25 transition-all active:scale-98"
               >
                 SHOP THE CATALOG
               </button>
@@ -925,133 +924,26 @@ export default function CustomerCatalog({ onGoToLogin }) {
               <button
                 type="button"
                 onClick={() => setIsBagOpen(true)}
-                className="px-4 py-3.5 text-stone-700 hover:text-[#45150b] text-xs uppercase tracking-[0.15em] font-semibold transition-colors flex items-center gap-1.5"
+                className="px-3.5 py-3 text-stone-700 hover:text-[#45150b] text-xs uppercase tracking-[0.15em] font-semibold transition-colors flex items-center gap-1.5"
               >
                 <span>View Bag ({totalCartCount})</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="pt-4 flex flex-wrap items-center gap-4 text-[11px] text-stone-500">
+            <div className="pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-stone-600">
               <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#df9487]" />
+                <ShieldCheck className="w-4 h-4 text-[#df9487] flex-shrink-0" />
                 <span>100% Authentic Products</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <Truck className="w-4 h-4 text-[#df9487]" />
+                <Truck className="w-4 h-4 text-[#df9487] flex-shrink-0" />
                 <span>{deliveryNote}</span>
               </div>
-            </div>
-          </div>
-
-          {/* Right Hero: JAM Beauty VIP Club Signup Card (Prominently Placed Above the Fold) */}
-          <div className="relative w-full md:w-1/2 max-w-lg">
-            <div className="absolute inset-0 bg-gradient-to-tr from-[#efaa9b]/30 via-white/40 to-[#efaa9b]/15 rounded-3xl blur-2xl pointer-events-none" />
-            <div className="relative z-10 w-full rounded-2xl overflow-hidden border border-[#ede3d7] bg-white/95 shadow-xl p-6 sm:p-7 text-left">
-              
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#efaa9b]/25 text-[#45150b]">
-                  <Sparkles className="w-3.5 h-3.5 text-[#df9487]" />
-                  JAM Beauty VIP Club
-                </span>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Free VIP Access
-                </span>
+              <div className="flex items-center gap-1.5">
+                <Wallet className="w-4 h-4 text-[#df9487] flex-shrink-0" />
+                <span>Pay with Lonestar MTN MoMo · Orange Money · Cash on Delivery (USD/LRD)</span>
               </div>
-
-              <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#45150b] tracking-tight leading-snug">
-                Get Secret WhatsApp Drop Alerts & Special VIP Offers
-              </h3>
-
-              <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">
-                Be the first to know when rare perfumes restock, claim members-only flash discounts, and get instant access to new arrivals on WhatsApp.
-              </p>
-
-              {vipSubmitted ? (
-                <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-2">
-                  <div className="w-9 h-9 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
-                    <CheckCircle2 className="w-5 h-5" />
-                  </div>
-                  <h4 className="font-serif text-base font-bold text-emerald-900">
-                    🎉 Welcome to the VIP Club!
-                  </h4>
-                  <p className="text-xs text-emerald-700 leading-relaxed max-w-xs mx-auto">
-                    You're officially registered! We'll send our secret drops and exclusive offers directly to your WhatsApp.
-                  </p>
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      onClick={scrollToCatalog}
-                      className="px-4 py-2 bg-[#45150b] text-white rounded-lg text-xs font-semibold hover:bg-[#341008] transition-all"
-                    >
-                      Shop Featured Products ↓
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleVipSubmit} className="mt-4 space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-stone-700 mb-1">
-                      Your Full Name
-                    </label>
-                    <input
-                      type="text"
-                      value={vipName}
-                      onChange={e => setVipName(e.target.value)}
-                      placeholder="e.g. Marie Claire"
-                      className="w-full bg-stone-50/70 hover:bg-white focus:bg-white border border-stone-300 focus:border-[#45150b] rounded-xl px-3 py-2 text-xs text-stone-900 placeholder-stone-400 focus:outline-none transition-colors"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-stone-700 mb-1">
-                        WhatsApp Number <span className="text-rose-600">*</span>
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={vipPhone}
-                        onChange={e => setVipPhone(e.target.value)}
-                        placeholder="e.g. 0770 000 000"
-                        className="w-full bg-stone-50/70 hover:bg-white focus:bg-white border border-stone-300 focus:border-[#45150b] rounded-xl px-3 py-2 text-xs text-stone-900 placeholder-stone-400 focus:outline-none transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-stone-700 mb-1">
-                        Email Address <span className="text-stone-400 font-normal">(Optional)</span>
-                      </label>
-                      <input
-                        type="email"
-                        value={vipEmail}
-                        onChange={e => setVipEmail(e.target.value)}
-                        placeholder="you@email.com"
-                        className="w-full bg-stone-50/70 hover:bg-white focus:bg-white border border-stone-300 focus:border-[#45150b] rounded-xl px-3 py-2 text-xs text-stone-900 placeholder-stone-400 focus:outline-none transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={vipSubmitting}
-                    className="w-full py-2.5 bg-[#45150b] hover:bg-[#341008] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md shadow-[#45150b]/20 active:scale-98 flex items-center justify-center gap-2 mt-1"
-                  >
-                    {vipSubmitting ? (
-                      <span>Joining VIP Club...</span>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5 text-[#efaa9b]" />
-                        <span>Join VIP Club via WhatsApp</span>
-                      </>
-                    )}
-                  </button>
-
-                  <p className="text-[10px] text-center text-stone-400 leading-normal pt-0.5">
-                    🔒 No spam. Only rare drops & VIP flash discounts. Unsubscribe anytime.
-                  </p>
-                </form>
-              )}
             </div>
           </div>
         </div>
@@ -1381,13 +1273,13 @@ export default function CustomerCatalog({ onGoToLogin }) {
                       </div>
                     )}
 
-                    {/* Quick 3x Enlarge Pill on Hover */}
-                    <div className="absolute inset-0 bg-stone-900/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                      <span className="px-2.5 py-1 bg-stone-900/80 backdrop-blur-sm text-white text-[10px] font-semibold rounded-full flex items-center gap-1.5 shadow-md transform translate-y-1 group-hover:translate-y-0 transition-transform">
-                        <Maximize2 className="w-3 h-3 text-[#efaa9b]" />
-                        <span>View 3x Size</span>
-                      </span>
-                    </div>
+                    {/* Subtle Magnifying Glass Icon for Enlarged View */}
+                    <span
+                      className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-white/85 backdrop-blur-xs border border-stone-200/80 text-stone-700 flex items-center justify-center shadow-sm group-hover:bg-[#45150b] group-hover:text-white transition-colors pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                    </span>
 
                     <div className="absolute top-2 left-2 flex flex-col gap-1 items-start">
                       {(top20BestsellerSet.has(pId) || top20BestsellerSet.has(product.id) || top20BestsellerSet.has(product.barcode)) && (
@@ -1410,20 +1302,15 @@ export default function CustomerCatalog({ onGoToLogin }) {
                   </div>
 
                   {/* Product Details */}
-                  <div className="p-3.5 flex-1 flex flex-col justify-between">
+                  <div className="p-3 flex-1 flex flex-col justify-between">
                     <div>
                       <h5 
                         onClick={() => openProductShowcase(product)}
                         className="font-medium text-xs sm:text-sm text-stone-900 line-clamp-2 leading-snug group-hover:text-[#45150b] transition-colors cursor-pointer"
-                        title={`Click to view enlarged showcase of ${product.name}`}
+                        title={`Tap to view details for ${product.name}`}
                       >
                         {product.name}
                       </h5>
-                      {product.barcode && (
-                        <p className="text-[10px] text-stone-400 font-mono mt-0.5">
-                          Code: {product.barcode}
-                        </p>
-                      )}
                     </div>
 
                     <div className="mt-3 pt-2.5 border-t border-[#f4efe8]">
@@ -1531,8 +1418,90 @@ export default function CustomerCatalog({ onGoToLogin }) {
 
 
 
+      {/* 5B. JAM BEAUTY VIP CLUB (Placed cleanly below catalog so products show first on mobile) */}
+      <section className="max-w-4xl mx-auto px-4 sm:px-8 pt-6 pb-4 w-full">
+        <div className="relative rounded-2xl overflow-hidden border border-[#ede3d7] bg-white shadow-md p-5 sm:p-7 text-left">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#efaa9b]/25 text-[#45150b]">
+              <Sparkles className="w-3.5 h-3.5 text-[#df9487]" />
+              JAM Beauty VIP Club
+            </span>
+            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Free VIP Access
+            </span>
+          </div>
+
+          <h3 className="font-serif text-lg sm:text-2xl font-bold text-[#45150b] tracking-tight leading-snug">
+            Get Secret WhatsApp Drop Alerts & Special VIP Offers
+          </h3>
+
+          <p className="text-xs text-stone-600 mt-1 leading-relaxed">
+            Be the first to know when rare perfumes restock and claim members-only flash discounts on WhatsApp.
+          </p>
+
+          {vipSubmitted ? (
+            <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-2">
+              <div className="w-9 h-9 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <h4 className="font-serif text-base font-bold text-emerald-900">
+                Welcome to the VIP Club!
+              </h4>
+              <p className="text-xs text-emerald-700 leading-relaxed max-w-xs mx-auto">
+                You're officially registered! We'll send our secret drops and exclusive offers directly to your WhatsApp.
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleVipSubmit} className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+              <div>
+                <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                  Your Full Name
+                </label>
+                <input
+                  type="text"
+                  value={vipName}
+                  onChange={e => setVipName(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full bg-stone-50/70 focus:bg-white border border-stone-300 focus:border-[#45150b] rounded-xl px-3 py-2 text-xs text-stone-900 placeholder-stone-400 focus:outline-none transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                  WhatsApp Number <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={vipPhone}
+                  onChange={e => setVipPhone(e.target.value)}
+                  placeholder="0770 000 000"
+                  className="w-full bg-stone-50/70 focus:bg-white border border-stone-300 focus:border-[#45150b] rounded-xl px-3 py-2 text-xs text-stone-900 placeholder-stone-400 focus:outline-none transition-colors"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={vipSubmitting}
+                className="w-full py-2.5 px-4 bg-[#45150b] hover:bg-[#341008] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md shadow-[#45150b]/20 active:scale-98 flex items-center justify-center gap-1.5"
+              >
+                {vipSubmitting ? (
+                  <span>Joining...</span>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5 text-[#efaa9b]" />
+                    <span>Join VIP Club</span>
+                  </>
+                )}
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
+
       {/* 6. STORE FOOTER */}
-      <footer className="bg-white border-t border-[#eee7de] mt-16">
+      <footer className="bg-white border-t border-[#eee7de] mt-10 pb-16 sm:pb-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-xs text-stone-600">
           <div>
             <span className="font-serif text-lg font-bold tracking-widest text-[#45150b]">JAM BEAUTY STORE</span>
@@ -1556,20 +1525,11 @@ export default function CustomerCatalog({ onGoToLogin }) {
             </p>
           </div>
 
-          <div className="space-y-2 md:text-right">
-            <p className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">Staff Management Portal</p>
-            <p className="text-stone-500">
-              Cashiers & Managers access POS, Inventory & Reports:
-            </p>
-            {onGoToLogin && (
-              <button
-                type="button"
-                onClick={onGoToLogin}
-                className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-bold transition-colors"
-              >
-                Access Staff Portal
-              </button>
-            )}
+          <div className="space-y-1.5 md:text-right">
+            <p className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">Accepted Payments</p>
+            <p className="text-stone-600">Lonestar MTN Mobile Money &amp; Orange Money</p>
+            <p className="text-stone-600">Cash on Delivery (USD &amp; Liberian Dollars)</p>
+            <p className="text-stone-500 text-[11px] pt-1">{deliveryNote}</p>
           </div>
         </div>
 
@@ -1578,32 +1538,17 @@ export default function CustomerCatalog({ onGoToLogin }) {
         </div>
       </footer>
 
-      {/* 7. FLOATING ACTION BUTTONS */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5">
-        {/* Floating Bag button */}
-        <button
-          type="button"
-          onClick={() => setIsBagOpen(true)}
-          className="relative w-12 h-12 rounded-full bg-[#df9487] hover:bg-[#d48476] text-white flex items-center justify-center shadow-lg shadow-[#df9487]/30 transition-transform active:scale-95"
-          title="Open Shopping Bag"
-        >
-          <ShoppingBag className="w-5 h-5 stroke-[2]" />
-          {totalCartCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#45150b] text-white text-[10px] font-extrabold rounded-full flex items-center justify-center shadow">
-              {totalCartCount}
-            </span>
-          )}
-        </button>
-
-        {/* Floating WhatsApp button */}
+      {/* 7. COMPACT FLOATING WHATSAPP BUTTON */}
+      <div className="fixed bottom-4 right-4 z-40">
         <a
           href={`https://wa.me/${cleanWhatsAppPhone(businessWhatsApp)}?text=${encodeURIComponent("Hello JAM Beauty Store! I am browsing your online catalog at jambeautystore.com and have a question.")}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white flex items-center justify-center shadow-lg shadow-[#25D366]/30 transition-transform active:scale-95"
-          title="Direct WhatsApp"
+          className="w-11 h-11 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white flex items-center justify-center shadow-lg shadow-[#25D366]/30 transition-transform active:scale-95"
+          title="Chat on WhatsApp"
+          aria-label="Chat on WhatsApp"
         >
-          <MessageCircle className="w-6 h-6 fill-current" />
+          <MessageCircle className="w-5 h-5 fill-current" />
         </a>
       </div>
 
